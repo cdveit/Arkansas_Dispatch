@@ -242,3 +242,74 @@ export async function geocode(raw, roads, city = 'Springdale', fetchImpl = fetch
   }
   return streetMidpoint(roads, p.street);
 }
+
+// ---------- Batch geocoding for full street addresses ----------
+
+// US Census batch geocoder: up to 10,000 addresses per request.
+// items: [{ id, street, city, zip }] -> Map(id -> { lat, lon })
+export async function censusBatch(items, fetchImpl = fetch) {
+  const out = new Map();
+  const csvCell = (s) => `"${String(s ?? '').replace(/"/g, '""')}"`;
+  for (let i = 0; i < items.length; i += 9000) {
+    const chunk = items.slice(i, i + 9000);
+    const csv = chunk.map((x) => [x.id, x.street, x.city || '', 'AR', x.zip || ''].map(csvCell).join(',')).join('\n');
+    const fd = new FormData();
+    fd.append('addressFile', new Blob([csv], { type: 'text/csv' }), 'addresses.csv');
+    fd.append('benchmark', 'Public_AR_Current');
+    let text = null;
+    for (let attempt = 1; attempt <= 3 && text == null; attempt++) {
+      try {
+        const r = await fetchImpl('https://geocoding.geo.census.gov/geocoder/locations/addressbatch', { method: 'POST', body: fd, headers: { 'User-Agent': UA } });
+        if (!r.ok) throw new Error('Census batch HTTP ' + r.status);
+        text = await r.text();
+      } catch (e) {
+        console.warn(`Census batch attempt ${attempt} failed: ${e.message}`);
+        await sleep(attempt * 10000);
+      }
+    }
+    if (text == null) continue;
+    for (const line of text.split(/\r?\n/)) {
+      const cells = parseCsvLine(line);
+      if (cells.length < 6 || cells[2] !== 'Match') continue;
+      const [lon, lat] = cells[5].split(',').map(Number);
+      if (Number.isFinite(lat) && Number.isFinite(lon)) out.set(cells[0], { lat, lon });
+    }
+  }
+  return out;
+}
+
+function parseCsvLine(line) {
+  const cells = [];
+  let cur = '', q = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (q) {
+      if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; }
+      else if (ch === '"') q = false;
+      else cur += ch;
+    } else if (ch === '"') q = true;
+    else if (ch === ',') { cells.push(cur); cur = ''; }
+    else cur += ch;
+  }
+  cells.push(cur);
+  return cells;
+}
+
+// Nominatim free-text search inside a bounding box {s,w,n,e}. Respect 1 request/second.
+let lastNominatim = 0;
+export async function nominatimIn(q, box, fetchImpl = fetch) {
+  const wait = lastNominatim + 1100 - Date.now();
+  if (wait > 0) await sleep(wait);
+  lastNominatim = Date.now();
+  const u = new URL('https://nominatim.openstreetmap.org/search');
+  u.search = new URLSearchParams({ q, format: 'jsonv2', limit: '1', countrycodes: 'us', viewbox: `${box.w},${box.n},${box.e},${box.s}`, bounded: '1' });
+  const r = await fetchImpl(u, { headers: { 'User-Agent': UA } });
+  if (!r.ok) throw new Error('Nominatim HTTP ' + r.status);
+  const j = await r.json();
+  if (!j[0]) return null;
+  const streetOnly = j[0].category === 'highway' || j[0].addresstype === 'road';
+  const place = ['city', 'town', 'village', 'hamlet', 'county', 'administrative'].includes(j[0].addresstype);
+  return { lat: +j[0].lat, lon: +j[0].lon, prec: place ? 'city' : streetOnly ? 'street' : 'block' };
+}
+
+export const inside = (box, lat, lon) => lat >= box.s && lat <= box.n && lon >= box.w && lon <= box.e;

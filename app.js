@@ -128,10 +128,23 @@ function initMap(d) {
   const dark = matchMedia('(prefers-color-scheme: dark)').matches && document.documentElement.dataset.theme !== 'light' || document.documentElement.dataset.theme === 'dark';
   if (d.roads) drawRoads(d.roads);
   else {
-    L.tileLayer(`https://{s}.basemaps.cartocdn.com/${dark ? 'dark_all' : 'light_all'}/{z}/{x}/{y}{r}.png`, {
-      subdomains: 'abcd', maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
-    }).addTo(map);
+    // Basemaps that need no API key. The layer control (top right) switches between them.
+    const esri = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
+    const esriAttr = 'Tiles &copy; <a href="https://www.esri.com">Esri</a>';
+    const canvas = (v) => L.layerGroup([
+      L.tileLayer(esri + `Canvas/World_${v}_Gray_Base/MapServer/tile/{z}/{y}/{x}`, { maxZoom: 19, maxNativeZoom: 16, attribution: esriAttr + ', HERE, Garmin, OpenStreetMap contributors' }),
+      L.tileLayer(esri + `Canvas/World_${v}_Gray_Reference/MapServer/tile/{z}/{y}/{x}`, { maxZoom: 19, maxNativeZoom: 16 }),
+    ]);
+    const base = {
+      'Light': canvas('Light'),
+      'Dark': canvas('Dark'),
+      'Streets': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }),
+      'Satellite': L.tileLayer(esri + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: esriAttr + ', Maxar, Earthstar Geographics' }),
+    };
+    const pick = store.get('base', dark ? 'Dark' : 'Light');
+    (base[pick] || base.Light).addTo(map);
+    L.control.layers(base, null, { position: 'topright' }).addTo(map);
+    map.on('baselayerchange', (e) => store.set('base', e.name));
   }
   layers.renderer = L.canvas({ padding: 0.3, tolerance: 6 });
   layers.points = L.layerGroup().addTo(map);
@@ -473,6 +486,23 @@ function renderMeta() {
   if (days.length) { $('#from').min = $('#to').min = days[0]; $('#from').max = $('#to').max = days.at(-1); }
 }
 
+// ---------- tabs ----------
+const VIEWS = ['map', 'sources', 'about'];
+function route() {
+  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'map';
+  document.querySelectorAll('[data-view-panel]').forEach((el) => { el.hidden = el.dataset.viewPanel !== v; });
+  document.querySelectorAll('.tabs [data-view]').forEach((a) => a.setAttribute('aria-selected', a.dataset.view === v));
+  if (v === 'map' && map) setTimeout(() => map.invalidateSize(), 0);
+}
+window.addEventListener('hashchange', route);
+
+function renderSources(agencies) {
+  const fmtD = (dt) => (dt ? new Date(dt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '–');
+  $('#agencyTable').innerHTML = `<table class="atable stack"><thead><tr><th>Agency</th><th>Area</th><th class="num">Calls stored</th><th class="num">On the map</th><th>From</th><th>To</th></tr></thead><tbody>` +
+    agencies.map((a) => `<tr><td><b>${esc(a.name)}</b>${a.url ? `<a href="${esc(a.url)}" rel="noopener" target="_blank">Source</a>` : ''}${a.note ? `<div class="muted">${esc(a.note)}</div>` : ''}</td><td>${esc(a.region || '')}</td><td class="num">${fmtN(a.total || 0)}</td><td class="num">${fmtN(a.located || 0)}</td><td>${esc(fmtD(a.first))}</td><td>${esc(fmtD(a.last))}</td></tr>`).join('') +
+    '</tbody></table>';
+}
+
 // ---------- boot ----------
 (async () => {
   try {
@@ -487,6 +517,8 @@ function renderMeta() {
     initMap(d);
     bind();
     renderMeta();
+    renderSources(d.agencies || [{ name: 'Springdale Police Department', region: 'Springdale, Washington and Benton counties', url: 'https://www.springdalear.gov/o/spd/page/dispatch-logs/', total: calls.length, located: calls.filter((c) => c.lat != null).length, first: calls.at(-1)?.dt, last: calls[0]?.dt }]);
+    route();
     render();
     renderDemo();
     const pts = calls.filter((c) => c.lat != null && c.lat > 36.1 && c.lat < 36.3).map((c) => [c.lat, c.lon]);

@@ -12,10 +12,18 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="app">
+<nav class="topbar" aria-label="Sections">
+  <a class="brand" href="#map">Arkansas Dispatch</a>
+  <div class="tabs" role="tablist">
+    <a href="#map" role="tab" data-view="map" aria-selected="true">Interactive Map</a>
+    <a href="#sources" role="tab" data-view="sources" aria-selected="false">Agencies &amp; sources</a>
+    <a href="#about" role="tab" data-view="about" aria-selected="false">About the data</a>
+  </div>
+</nav>
+<div id="app" data-view-panel="map">
   <aside id="panel" aria-label="Filters and summary">
     <header class="head">
-      <h1>Springdale police dispatch map</h1>
+      <h1>Police dispatch map</h1>
       <p id="headline" class="headline">Loading calls…</p>
       <button id="panelToggle" class="ghost only-mobile" aria-expanded="true" aria-controls="panelBody">Hide filters</button>
     </header>
@@ -101,6 +109,29 @@
     <div id="loading" class="loading">Loading map data…</div>
   </main>
 </div>
+<section id="sources" class="page" data-view-panel="sources" hidden>
+  <div class="wrap">
+    <h2>Agencies and sources</h2>
+    <p class="lede">Every agency on the map, where its calls come from, and how much history is stored. New calls are collected every 3 hours.</p>
+    <div id="agencyTable"></div>
+  </div>
+</section>
+<section id="about" class="page" data-view-panel="about" hidden>
+  <div class="wrap">
+    <h2>About the data</h2>
+    <p class="lede">What the dots mean, and what they don't.</p>
+    <h3>Calls for service, not crimes</h3>
+    <p>Each dot is a call that police were dispatched to or logged: a traffic stop, an alarm, a welfare check, a 911 hangup. Many calls turn out to be nothing. A call is not a report that a crime happened, and nobody is identified.</p>
+    <h3>Locations are approximate</h3>
+    <p>Agencies publish a block ("1300 Block W Sunset Ave") or an intersection, not an exact address. Block addresses are placed with the US Census geocoder, and intersections are worked out from OpenStreetMap street data. The <b>Location accuracy</b> filter shows how each point was placed, and calls whose location could not be found are counted but not drawn.</p>
+    <h3>History starts when collection starts</h3>
+    <p>Springdale's public log only holds about the last 24 hours, so its history begins on the day this site started saving it (December 2026). Some calls are withheld by the agency, which shows up as gaps in call numbers.</p>
+    <h3>Neighborhood demographics</h3>
+    <p>The shaded layers are US Census Bureau American Community Survey 5-year estimates by census tract, taken from Esri's public Living Atlas layers. They are survey estimates with margins of error, and tracts are large, so use them for context rather than to explain individual calls.</p>
+    <h3>Code</h3>
+    <p>The site, the collection job and the geocoder are open source on <a href="https://github.com/cdveit/Arkansas_Dispatch">GitHub</a>.</p>
+  </div>
+</section>
 <script src="vendor/leaflet.js"></script>
 <script src="vendor/leaflet-heat.js"></script>
 <script src="app.js"></script>
