@@ -141,7 +141,7 @@ function initMap(d) {
       'Streets': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }),
       'Satellite': L.tileLayer(esri + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: esriAttr + ', Maxar, Earthstar Geographics' }),
     };
-    const pick = store.get('base', dark ? 'Dark' : 'Light');
+    const pick = store.get('base', dark ? 'Dark' : 'Streets');
     (base[pick] || base.Light).addTo(map);
     L.control.layers(base, null, { position: 'topright' }).addTo(map);
     map.on('baselayerchange', (e) => store.set('base', e.name));
