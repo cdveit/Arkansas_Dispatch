@@ -1,6 +1,6 @@
 [
-["UA-250492","2025-09-18T22:50","Razorback Stadium","Minor In Possession Of Alcohol",null,null,null],
-["UA-250457","2025-09-03T19:08","Union Station","Report of Theft of Property, time frame 14:50 to 18:55 Wednesday 9/03/25",null,null,null],
-["UA-250450","2025-09-01T11:11","University of Arkansas campus","Report of Criminal Mischief, time frame prior to 11:11 Monday 09/01/25",null,null,null],
-["UA-240445","2025-09-01T01:25","Pat Walker Health Center","Public Intoxication; Minor In Possession Of Alcohol",null,null,null]
+["UA-250492","2025-09-18T22:50","Razorback Stadium","Minor In Possession Of Alcohol",36.06798,-94.17813,"block"],
+["UA-250457","2025-09-03T19:08","Union Station","Report of Theft of Property, time frame 14:50 to 18:55 Wednesday 9/03/25",36.06789,-94.17604,"block"],
+["UA-250450","2025-09-01T11:11","University of Arkansas campus","Report of Criminal Mischief, time frame prior to 11:11 Monday 09/01/25",36.0687,-94.1748,"campus"],
+["UA-240445","2025-09-01T01:25","Pat Walker Health Center","Public Intoxication; Minor In Possession Of Alcohol",36.07083,-94.17603,"block"]
 ]

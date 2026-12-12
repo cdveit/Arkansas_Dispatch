@@ -1,11 +1,11 @@
 [
-["UA-260113","2026-02-28T10:19","University of Arkansas campus","Report of Theft Of Property, time frame 09:50 to 10:00 Saturday 02/28/26",null,null,null],
-["UA-260102","2026-02-24T23:41","Lot 300","Arrest on Warrant (Contempt of Court on the original charges of Speeding,",null,null,null],
-["UA-260101","2026-02-24T22:40","Berry Street / North Garland Avenue. Case St","Possession Of A Controlled Substance; Arrest On Warrant (Contempt Of",null,null,null],
-["UA-260099","2026-02-23T15:41","Humphreys Hall","Domestic Battering Third Degree, time frame 15:19 2/23/2026",null,null,null],
-["UA-260084","2026-02-15T02:13","North Garland Avenue / Douglas Street. Case St","Driving While Intoxicated",null,null,null],
-["UA-260081","2026-02-14T00:17","Lot 300","Driving While Intoxicated; Purchase Or Possession Of Alcohol By Minor;",null,null,null],
-["UA-260078","2026-02-13T01:51","Lot 417","Driving While Intoxicated",null,null,null],
-["UA-260071","2026-02-10T08:39","Lot 321","Report of Breaking And Entering; No Theft, time frame 08:39 Tuesday 02/10/2026",null,null,null],
-["UA-260066","2026-02-08T02:25","Lot 140","Arrest On Warrant (Failure To Appear on the original charge of Open Container",null,null,null]
+["UA-260113","2026-02-28T10:19","University of Arkansas campus","Report of Theft Of Property, time frame 09:50 to 10:00 Saturday 02/28/26",36.0687,-94.1748,"campus"],
+["UA-260102","2026-02-24T23:41","Lot 300","Arrest on Warrant (Contempt of Court on the original charges of Speeding,",36.0687,-94.1748,"campus"],
+["UA-260101","2026-02-24T22:40","Berry Street / North Garland Avenue. Case St","Possession Of A Controlled Substance; Arrest On Warrant (Contempt Of",36.07584,-94.17315,"block"],
+["UA-260099","2026-02-23T15:41","Humphreys Hall","Domestic Battering Third Degree, time frame 15:19 2/23/2026",36.06555,-94.17524,"block"],
+["UA-260084","2026-02-15T02:13","North Garland Avenue / Douglas Street. Case St","Driving While Intoxicated",36.09105,-94.17492,"street"],
+["UA-260081","2026-02-14T00:17","Lot 300","Driving While Intoxicated; Purchase Or Possession Of Alcohol By Minor;",36.0687,-94.1748,"campus"],
+["UA-260078","2026-02-13T01:51","Lot 417","Driving While Intoxicated",36.0687,-94.1748,"campus"],
+["UA-260071","2026-02-10T08:39","Lot 321","Report of Breaking And Entering; No Theft, time frame 08:39 Tuesday 02/10/2026",36.0687,-94.1748,"campus"],
+["UA-260066","2026-02-08T02:25","Lot 140","Arrest On Warrant (Failure To Appear on the original charge of Open Container",36.0687,-94.1748,"campus"]
 ]

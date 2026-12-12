@@ -1,9 +1,9 @@
 [
-["UA-260515","2026-08-31T03:06","University of Arkansas campus","Arrest On Warrant (Failure To Appear on original charges of Possession",null,null,null],
-["UA-260513","2026-08-29T01:51","Gregg Avenue / Maple Street. Case St","Driving While Intoxicated.",null,null,null],
-["UA-260512","2026-08-28T21:57","Dickson Street / Duncan Avenue. Case St","Arrest on Warrant (Failure to Appear on the original charge of No Liability",null,null,null],
-["UA-260510","2026-08-27T17:28","University of Arkansas campus","Report of Forgery Second Degree; Knowingly Issuing A Worthless Check;",null,null,null],
-["UA-260488","2026-08-20T18:18","University of Arkansas campus","Report of Sexual Extortion, Computer Fraud, time frame prior to 18:18",null,null,null],
-["UA-260465","2026-08-08T14:57","Union Station","Public Intoxication",null,null,null],
-["UA-260449","2026-08-01T01:36","Frisco Avenue / Prospect Street. Case St","Driving While Intoxicated; Refusal to Submit to a Chemical Test",null,null,null]
+["UA-260515","2026-08-31T03:06","University of Arkansas campus","Arrest On Warrant (Failure To Appear on original charges of Possession",36.0687,-94.1748,"campus"],
+["UA-260513","2026-08-29T01:51","Gregg Avenue / Maple Street. Case St","Driving While Intoxicated.",36.10532,-94.16359,"street"],
+["UA-260512","2026-08-28T21:57","Dickson Street / Duncan Avenue. Case St","Arrest on Warrant (Failure to Appear on the original charge of No Liability",36.06667,-94.17396,"block"],
+["UA-260510","2026-08-27T17:28","University of Arkansas campus","Report of Forgery Second Degree; Knowingly Issuing A Worthless Check;",36.0687,-94.1748,"campus"],
+["UA-260488","2026-08-20T18:18","University of Arkansas campus","Report of Sexual Extortion, Computer Fraud, time frame prior to 18:18",36.0687,-94.1748,"campus"],
+["UA-260465","2026-08-08T14:57","Union Station","Public Intoxication",36.06789,-94.17604,"block"],
+["UA-260449","2026-08-01T01:36","Frisco Avenue / Prospect Street. Case St","Driving While Intoxicated; Refusal to Submit to a Chemical Test",36.07266,-94.16742,"block"]
 ]

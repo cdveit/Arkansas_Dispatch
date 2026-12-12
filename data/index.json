@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-12T03:10:43.546Z",
+ "updated": "2026-12-12T03:22:12.973Z",
  "agencies": [
   {
    "id": "springdale",
@@ -22,7 +22,7 @@
    "located": 251,
    "first": "2026-12-10T16:06",
    "last": "2026-12-11T19:49",
-   "updated": "2026-12-12T03:10:43.535Z"
+   "updated": "2026-12-12T03:22:12.962Z"
   },
   {
    "id": "fayetteville",
@@ -45,7 +45,7 @@
    "located": 433,
    "first": "2026-12-09T00:11",
    "last": "2026-12-11T20:45",
-   "updated": "2026-12-12T03:10:43.536Z"
+   "updated": "2026-12-12T03:22:12.963Z"
   },
   {
    "id": "washco",
@@ -65,10 +65,10 @@
     "2026-12": 201
    },
    "total": 201,
-   "located": 168,
+   "located": 192,
    "first": "2026-12-09T00:22",
    "last": "2026-12-11T20:50",
-   "updated": "2026-12-12T03:10:43.537Z"
+   "updated": "2026-12-12T03:22:12.964Z"
   },
   {
    "id": "uapd",
@@ -120,33 +120,10 @@
     "2026-12": 18
    },
    "total": 266,
-   "located": 0,
+   "located": 266,
    "first": "2024-01-22T23:43",
    "last": "2026-12-09T11:12",
-   "updated": "2026-12-12T03:10:43.543Z"
-  },
-  {
-   "id": "conway",
-   "name": "Conway Police Department",
-   "short": "Conway PD",
-   "kind": "City police",
-   "region": "Conway (Faulkner County)",
-   "county": "Faulkner",
-   "url": "https://conwayarkansas.gov/calls-for-service/",
-   "note": "The page lists the current month only. Earlier months come from Wayback Machine copies where they exist.",
-   "center": [
-    35.09,
-    -92.44,
-    12
-   ],
-   "months": {
-    "2026-12": 1619
-   },
-   "total": 1619,
-   "located": 1619,
-   "first": "2026-12-01T00:05",
-   "last": "2026-12-11T20:50",
-   "updated": "2026-12-12T03:10:43.546Z"
+   "updated": "2026-12-12T03:22:12.971Z"
   },
   {
    "id": "faulkner",
@@ -156,18 +133,43 @@
    "region": "Faulkner County",
    "county": "Faulkner",
    "url": "https://www.fcso.ar.gov/calls-for-service",
-   "note": "Shares call numbers with Conway PD. Calls already on Conway's log are left out here so they are not counted twice.",
+   "note": "Shares a dispatch center and call numbers with Conway PD, whose public log repeats these calls. They are shown here, under the sheriff, and left out of Conway's.",
    "center": [
     35.15,
     -92.35,
     10
    ],
-   "months": {},
-   "total": 0,
-   "located": 0,
-   "first": null,
-   "last": null,
-   "updated": "2026-12-12T03:10:43.546Z"
+   "months": {
+    "2026-12": 468
+   },
+   "total": 468,
+   "located": 430,
+   "first": "2026-12-01T00:05",
+   "last": "2026-12-11T20:00",
+   "updated": "2026-12-12T03:22:12.972Z"
+  },
+  {
+   "id": "conway",
+   "name": "Conway Police Department",
+   "short": "Conway PD",
+   "kind": "City police",
+   "region": "Conway (Faulkner County)",
+   "county": "Faulkner",
+   "url": "https://conwayarkansas.gov/calls-for-service/",
+   "note": "The page lists the current month only; earlier months come from Wayback Machine copies where they exist. The city's log also carries Faulkner County Sheriff calls (same dispatch center and call numbers); those are shown under the sheriff instead.",
+   "center": [
+    35.09,
+    -92.44,
+    12
+   ],
+   "months": {
+    "2026-12": 1152
+   },
+   "total": 1152,
+   "located": 1152,
+   "first": "2026-12-01T00:13",
+   "last": "2026-12-11T20:50",
+   "updated": "2026-12-12T03:22:12.973Z"
   }
  ]
 }
