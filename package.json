@@ -1,0 +1,11 @@
+{
+  "name": "springdale-dispatch-map",
+  "private": true,
+  "type": "module",
+  "description": "Interactive map of Springdale, AR police dispatch calls with Census demographics",
+  "scripts": {
+    "ingest": "node scripts/ingest.mjs",
+    "demographics": "node scripts/demographics.mjs"
+  },
+  "engines": { "node": ">=18" }
+}

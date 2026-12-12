@@ -1,0 +1,39 @@
+name: Update dispatch data
+
+on:
+  schedule:
+    # Every 3 hours. The city's feed only holds ~24 hours, so this leaves room for missed runs.
+    - cron: "17 */3 * * *"
+    # Refresh Census demographics monthly (ACS releases come out each December).
+    - cron: "40 6 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pull new dispatch calls
+        run: node scripts/ingest.mjs
+      - name: Refresh demographics
+        if: github.event.schedule == '40 6 1 * *' || github.event_name == 'workflow_dispatch'
+        run: node scripts/demographics.mjs
+      - name: Commit changes
+        run: |
+          if git diff --quiet -- data; then echo "No changes"; exit 0; fi
+          git config user.name "dispatch-map-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git commit -m "Update dispatch data $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push

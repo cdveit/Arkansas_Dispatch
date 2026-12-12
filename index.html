@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Springdale dispatch map</title>
+<meta name="claude:search" content="An interactive map of Springdale, Arkansas police dispatch calls, refreshed from the department's public dispatch log. Hover a dot for the call number, date and type; search, filter by type, date and hour, switch to a heatmap, and lay Census demographics such as race, income and poverty over the city. Similar to crime maps and community data maps.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <aside id="panel" aria-label="Filters and summary">
+    <header class="head">
+      <h1>Springdale police dispatch map</h1>
+      <p id="headline" class="headline">Loading calls…</p>
+      <button id="panelToggle" class="ghost only-mobile" aria-expanded="true" aria-controls="panelBody">Hide filters</button>
+    </header>
+    <div id="panelBody">
+      <section>
+        <label for="q" class="lbl">Search</label>
+        <div class="searchwrap">
+          <input id="q" type="search" placeholder="Call number, street or type" autocomplete="off">
+          <ul id="results" role="listbox" hidden></ul>
+        </div>
+      </section>
+
+      <section>
+        <div class="lbl">Show calls as</div>
+        <div class="seg" role="radiogroup" aria-label="Display">
+          <button data-mode="dots" aria-pressed="true">Dots</button>
+          <button data-mode="heat" aria-pressed="false">Heatmap</button>
+          <button data-mode="hot" aria-pressed="false">Hotspots</button>
+        </div>
+      </section>
+
+      <section>
+        <div class="lbl row"><span>Date</span><span id="dateLbl" class="muted"></span></div>
+        <div class="seg small" id="presets">
+          <button data-days="1">24 h</button>
+          <button data-days="7">7 days</button>
+          <button data-days="30">30 days</button>
+          <button data-days="0" aria-pressed="true">All</button>
+        </div>
+        <div class="dates">
+          <label>From <input id="from" type="date"></label>
+          <label>To <input id="to" type="date"></label>
+        </div>
+      </section>
+
+      <section>
+        <div class="lbl row"><span>Hour of day</span><span id="hourLbl" class="muted">All hours</span></div>
+        <div id="hours" class="hours" aria-label="Calls by hour; click bars to filter"></div>
+      </section>
+
+      <section>
+        <div class="lbl">Day of week</div>
+        <div id="dows" class="chips"></div>
+      </section>
+
+      <section>
+        <div class="lbl row"><span>Call category</span><button id="catAll" class="link">All</button></div>
+        <div id="cats" class="cats"></div>
+      </section>
+
+      <section>
+        <div class="lbl row"><span>Dispatch type</span><button id="typeClear" class="link">Clear</button></div>
+        <input id="typeFind" type="search" placeholder="Find a type" autocomplete="off">
+        <div id="types" class="types"></div>
+      </section>
+
+      <section>
+        <div class="lbl">Location accuracy</div>
+        <div id="precs" class="chips"></div>
+      </section>
+
+      <section>
+        <label class="lbl" for="demo">Neighborhood demographics</label>
+        <select id="demo"></select>
+        <div id="demoLegend" class="legend"></div>
+        <label class="range" id="opWrap" hidden>Layer opacity <input id="op" type="range" min="10" max="90" value="55"></label>
+      </section>
+
+      <section>
+        <div class="lbl">Most common types in view</div>
+        <div id="top" class="bars"></div>
+      </section>
+
+      <footer class="foot">
+        <p id="meta"></p>
+        <p>Calls come from the Springdale Police Department's public dispatch log. Locations are block-level or intersections, placed on the map by geocoding, so points are approximate. Demographics are US Census ACS 5-year estimates by census tract.</p>
+      </footer>
+    </div>
+  </aside>
+  <main id="mapwrap">
+    <div id="map" role="application" aria-label="Map of dispatch calls"></div>
+    <div id="legend" class="maplegend" aria-label="Category colors"></div>
+    <div id="loading" class="loading">Loading map data…</div>
+  </main>
+</div>
+<script src="vendor/leaflet.js"></script>
+<script src="vendor/leaflet-heat.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
