@@ -1,7 +1,8 @@
 // Fayetteville Police and Fire dispatch log: JSON with coordinates, any date range.
 // History reaches back to late December 2024.
 import { fetchText, hash } from './common.mjs';
-import { geocodeAddresses, NWA } from './common.mjs';
+import { geocodeAddresses, NWA, sleep } from './common.mjs';
+import { monthsOf, loadMonth } from '../store.mjs';
 
 const API = 'https://maps.fayetteville-ar.gov/DispatchLogs/json/getIncidents.cshtml';
 const BOX = { s: 35.95, w: -94.35, n: 36.20, e: -94.00 };
@@ -43,13 +44,23 @@ export default {
 
   async *backfill() {
     const start = new Date(Date.UTC(2024, 11, 1));
+    const have = {};
+    for (const m of await monthsOf('fayetteville')) have[m] = (await loadMonth('fayetteville', m)).length;
+    const thisMonth = ymd(new Date()).slice(0, 7);
     for (let d = start; d < new Date(); d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1))) {
+      const m = ymd(d).slice(0, 7);
+      // A past month already holding thousands of calls is complete.
+      if (m < thisMonth && (have[m] || 0) > 2000) { console.log(`  ${m}: already stored (${have[m]})`); continue; }
       const end = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0));
-      try {
-        const calls = await range(ymd(d), ymd(end));
-        console.log(`  ${ymd(d).slice(0, 7)}: ${calls.length} calls`);
-        yield calls;
-      } catch (e) { console.warn('  month failed', ymd(d), e.message); }
+      // The server answers an empty list when asked too often: wait and retry.
+      for (let attempt = 1; attempt <= 4; attempt++) {
+        try {
+          await sleep(attempt === 1 ? 5000 : 60000 * attempt);
+          const calls = await range(ymd(d), ymd(end));
+          console.log(`  ${m}: ${calls.length} calls${attempt > 1 ? ` (try ${attempt})` : ''}`);
+          if (calls.length || m === thisMonth) { yield calls; break; }
+        } catch (e) { console.warn('  month failed', m, e.message); }
+      }
     }
   },
 

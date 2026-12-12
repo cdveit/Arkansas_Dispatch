@@ -1,5 +1,5 @@
 // Conway Police Department calls for service: month to date, all rows in the page HTML.
-import { fetchText, clean, longDateTime, waybackCaptures, waybackRaw, geocodeAddresses, FAULKNER } from './common.mjs';
+import { fetchText, clean, longDateTime, waybackCaptures, waybackRaw, noteEmpty, geocodeAddresses, FAULKNER } from './common.mjs';
 
 const PAGE = 'https://conwayarkansas.gov/calls-for-service/';
 export const CONWAY_BOX = { s: 35.0, w: -92.55, n: 35.2, e: -92.30 };
@@ -40,7 +40,7 @@ export default {
     try { caps = await waybackCaptures('conwayarkansas.gov/calls-for-service/'); } catch (e) { console.warn('  CDX failed', e.message); return; }
     console.log(`  ${caps.length} archived copies`);
     for (const c of caps) {
-      try { yield parse(await waybackRaw(c.ts, c.url)); } catch (e) { console.warn('  skip capture', c.ts, e.message); }
+      try { const t = await waybackRaw(c.ts, c.url); const rows = parse(t); if (!rows.length) noteEmpty(c.ts, t.slice(t.indexOf('<body'))); yield rows; } catch (e) { console.warn('  skip capture', c.ts, e.message); }
     }
   },
 

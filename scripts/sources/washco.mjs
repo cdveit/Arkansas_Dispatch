@@ -1,6 +1,6 @@
 // Washington County Sheriff's Office calls for service (about the last 3 days).
 // History: copies of the page saved by the Wayback Machine (Nov 2024 onward, patchy).
-import { fetchText, clean, usDateTime, waybackCaptures, waybackRaw, geocodeAddresses, NWA } from './common.mjs';
+import { fetchText, clean, usDateTime, waybackCaptures, waybackRaw, noteEmpty, geocodeAddresses, NWA } from './common.mjs';
 
 const PAGE = 'https://www.washcosoar.gov/res/CallsForServiceList.aspx';
 const BOX = { s: 35.70, w: -94.56, n: 36.30, e: -93.80 };
@@ -50,7 +50,7 @@ export default {
     try { caps = await waybackCaptures('washcosoar.gov/res/CallsForServiceList.aspx'); } catch (e) { console.warn('  CDX failed', e.message); return; }
     console.log(`  ${caps.length} archived copies`);
     for (const c of caps) {
-      try { yield parse(await waybackRaw(c.ts, c.url)); } catch (e) { console.warn('  skip capture', c.ts, e.message); }
+      try { const t = await waybackRaw(c.ts, c.url); const rows = parse(t); if (!rows.length) noteEmpty(c.ts, t.slice(t.indexOf('<body'))); yield rows; } catch (e) { console.warn('  skip capture', c.ts, e.message); }
     }
   },
 

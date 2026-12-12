@@ -74,7 +74,15 @@ export async function waybackCaptures(url) {
   const rows = JSON.parse(await fetchText(u, { tries: 3, timeout: 90000 }));
   return rows.slice(1).map(([, ts, original]) => ({ ts, url: original }));
 }
-export const waybackRaw = (ts, url) => fetchText(`https://web.archive.org/web/${ts}id_/${url}`, { tries: 3, timeout: 90000 });
+// The archive throttles quick repeat requests: pause between copies and retry slowly.
+export async function waybackRaw(ts, url) {
+  await sleep(4000);
+  return fetchText(`https://web.archive.org/web/${ts}id_/${url}`, { tries: 4, timeout: 90000 });
+}
+// Log what an archived copy looked like when nothing could be read from it.
+export function noteEmpty(ts, text) {
+  console.log(`  copy ${ts}: no calls read; starts with: ${String(text).replace(/\s+/g, ' ').slice(0, 300)}`);
+}
 
 // ---------- Address geocoding ----------
 // Places (city centroids) shared by all sources.

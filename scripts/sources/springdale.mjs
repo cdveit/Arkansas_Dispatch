@@ -1,7 +1,7 @@
 // Springdale Police Department public dispatch log.
 // Live: a JSON file with about the last 24 hours, refreshed by the city in batches.
 // History: copies of this file (and two older URLs) saved by the Wayback Machine.
-import { fetchText, waybackCaptures, waybackRaw, hash, NWA } from './common.mjs';
+import { fetchText, waybackCaptures, waybackRaw, hash, NWA, noteEmpty } from './common.mjs';
 import { geocode, loadRoads } from '../geocode.mjs';
 
 const FEED = 'https://ww2.springdalear.gov/kiosks/pd/dispatch_logs.txt';
@@ -53,8 +53,11 @@ export default {
       console.log(`  ${url}: ${caps.length} archived copies`);
       for (const c of caps) {
         try {
-          const j = JSON.parse(await waybackRaw(c.ts, c.url));
-          yield parseRows(j.demo || j.data || [], c.ts);
+          const text = await waybackRaw(c.ts, c.url);
+          let rows = [];
+          try { const j = JSON.parse(text); rows = parseRows(j.demo || j.data || (Array.isArray(j) ? j : []), c.ts); } catch { /* not JSON */ }
+          if (!rows.length) noteEmpty(c.ts, text);
+          yield rows;
         } catch (e) { console.warn('  skip capture', c.ts, e.message); }
       }
     }
