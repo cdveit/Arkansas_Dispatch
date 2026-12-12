@@ -122,7 +122,7 @@ const inHours = (h) => {
 
 // ---------- map ----------
 function initMap(d) {
-  map = L.map('map', { zoomControl: true, preferCanvas: true, minZoom: 10, maxZoom: 18 }).setView([36.19, -94.14], 12);
+  map = L.map('map', { zoomControl: true, preferCanvas: true, fadeAnimation: false, minZoom: 10, maxZoom: 18 }).setView([36.19, -94.14], 12);
   map.createPane('tracts'); map.getPane('tracts').style.zIndex = 350;
   map.createPane('roads'); map.getPane('roads').style.zIndex = 380; map.getPane('roads').style.pointerEvents = 'none';
   const dark = matchMedia('(prefers-color-scheme: dark)').matches && document.documentElement.dataset.theme !== 'light' || document.documentElement.dataset.theme === 'dark';
