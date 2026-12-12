@@ -70,7 +70,8 @@ export function parse(html) {
     // Case numbers start with the two-digit year (190378 = 2019): fix typed years that disagree.
     let dt = cur.dt;
     const yy = cur.head[1].match(/^(\d{2})\d{4}$/);
-    if (yy && Math.abs(+dt.slice(2, 4) - +yy[1]) > 1) dt = `20${yy[1]}${dt.slice(4)}`;
+    if (yy && Math.abs(+dt.slice(2, 4) - +yy[1]) > 1 && +yy[1] >= 15 && 2000 + +yy[1] <= new Date().getFullYear()) dt = `20${yy[1]}${dt.slice(4)}`;
+    if (dt < '2015') { cur = null; return; } // still impossible: leave it out
     out.push({ id, dt, loc: extractPlace(narrative), type });
     cur = null;
   };
