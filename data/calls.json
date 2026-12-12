@@ -1,5 +1,5 @@
 [
-{"id":"2026-00092861","dt":"2026-12-11T15:44","loc":"FORD AVE/BUTTERFIELD COACH RD","type":"Traffic Stop","lat":36.17695,"lon":-94.1032,"prec":"approx"},
+{"id":"2026-00092861","dt":"2026-12-11T15:44","loc":"FORD AVE/BUTTERFIELD COACH RD","type":"Traffic Stop","lat":36.17954,"lon":-94.10037,"prec":"approx"},
 {"id":"2026-00092860","dt":"2026-12-11T15:34","loc":"200 Block SPRING ST","type":"Check","lat":36.18648,"lon":-94.12991,"prec":"block"},
 {"id":"2026-00092859","dt":"2026-12-11T15:34","loc":"N OLD MISSOURI RD/E HUNTSVILLE AVE","type":"Traffic Stop","lat":36.18816,"lon":-94.11625,"prec":"intersection"},
 {"id":"2026-00092858","dt":"2026-12-11T15:30","loc":"100 Block ERIN PL C","type":"Domestic Disturbance","lat":36.18435,"lon":-94.10638,"prec":"block"},
@@ -137,7 +137,7 @@
 {"id":"2026-00092697","dt":"2026-12-11T07:37","loc":"700 Block N 40TH ST B&C","type":"Alarm","lat":36.19153,"lon":-94.17433,"prec":"block"},
 {"id":"2026-00092696","dt":"2026-12-11T07:37","loc":"600 Block W MAPLE AVE","type":"Traffic","lat":36.18142,"lon":-94.13619,"prec":"block"},
 {"id":"2026-00092695","dt":"2026-12-11T07:32","loc":"2100 Block ANNIE ST","type":"Unknown","lat":36.16737,"lon":-94.17116,"prec":"block"},
-{"id":"2026-00092694","dt":"2026-12-11T07:20","loc":"FORD AVE/BUTTERFIELD COACH RD","type":"Traffic","lat":36.17695,"lon":-94.1032,"prec":"approx"},
+{"id":"2026-00092694","dt":"2026-12-11T07:20","loc":"FORD AVE/BUTTERFIELD COACH RD","type":"Traffic","lat":36.17954,"lon":-94.10037,"prec":"approx"},
 {"id":"2026-00092692","dt":"2026-12-11T07:16","loc":"W EMMA AVE/N CAMPBELL DR","type":"Traffic Stop","lat":36.18548,"lon":-94.15644,"prec":"intersection"},
 {"id":"2026-00092691","dt":"2026-12-11T07:13","loc":"2000 Block W EMMA AVE","type":"Traffic","lat":36.18554,"lon":-94.15651,"prec":"block"},
 {"id":"2026-00092685","dt":"2026-12-11T06:01","loc":"500 Block CHARLES AVE","type":"Hangup","lat":36.17392,"lon":-94.1267,"prec":"block"},
