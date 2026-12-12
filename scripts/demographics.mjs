@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Build data/tracts.geojson: Census tracts around Springdale with ACS 5-year
+// Build data/tracts.geojson: Census tracts for every county with an agency on the map with ACS 5-year
 // demographics, taken from Esri's public Living Atlas ACS layers (which mirror
 // the Census Bureau's latest ACS release and need no API key).
 //
@@ -13,7 +13,9 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const BASE = 'https://services.arcgis.com/P3ePLMYs2RVChkJx/arcgis/rest/services';
-const ENVELOPE = '-94.30,36.08,-94.02,36.30'; // Springdale and its edges
+// Counties with agencies on the map: Washington (143), Benton (007), Faulkner (045)
+const COUNTIES = (process.env.COUNTIES || '05143,05007,05045').split(',');
+const WHERE = COUNTIES.map((c) => `GEOID LIKE '${c}%'`).join(' OR ');
 const UA = 'dispatch-map-ingest/1.0 (open data project)';
 
 // layer -> { outField: sourceField }
@@ -29,7 +31,7 @@ const SOURCES = {
 
 async function query(service, fields, withGeometry) {
   const q = new URLSearchParams({
-    geometry: ENVELOPE, geometryType: 'esriGeometryEnvelope', inSR: '4326', spatialRel: 'esriSpatialRelIntersects',
+    where: WHERE,
     outFields: ['GEOID', 'NAME', ...fields].join(','), returnGeometry: String(withGeometry), outSR: '4326',
     maxAllowableOffset: '0.0002', geometryPrecision: '5', f: withGeometry ? 'geojson' : 'json', resultRecordCount: '2000',
   });

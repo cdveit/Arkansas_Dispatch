@@ -8,12 +8,14 @@ const CATS = [
   { id: 'welfare', name: 'Welfare & assistance', v: '--c4', re: /welfare|assist|missing|escort|check|mental|suicid|juvenile|runaway|lost|found|medical|overdose|death/i },
   { id: 'alarm', name: '911 hangups, alarms & unknown', v: '--c5', re: /hang ?up|log911|911|alarm|unknown/i },
   { id: 'animal', name: 'Animal control', v: '--c6', re: /^ac\b|animal|dog|cat\b|livestock/i },
-  { id: 'agency', name: 'Handed to another city', v: '--c7', re: /^(fayetteville|bentonville|rogers|lowell|johnson|bethel heights|cave springs|elm springs|tontitown|siloam springs)$/i },
-  { id: 'admin', name: 'Admin & other', v: '--c8', re: /./ },
+  { id: 'agency', name: 'Handed to another agency', v: '--c7', re: /^(fayetteville|bentonville|rogers|lowell|johnson|bethel heights|cave springs|elm springs|tontitown|siloam springs)$/i },
+  { id: 'admin', name: 'Fire, EMS, admin & other', v: '--c8', re: /./ },
 ];
-const catOf = (type) => CATS.find((c) => c.re.test(type.trim())) || CATS[CATS.length - 1];
+// Fire and EMS calls (Fayetteville's log includes them) go to the last group, before any other rule can claim them.
+const FIRE = /^(fd|ems|fire)\b|\bfire\b|smoke|gas (leak|odor)|lift assist|ambulance/i;
+const catOf = (type) => (FIRE.test(type) ? CATS[CATS.length - 1] : CATS.find((c) => c.re.test(type.trim())) || CATS[CATS.length - 1]);
 
-const PRECS = { block: 'Block address', intersection: 'Intersection', approx: 'Near intersection', street: 'Street only' };
+const PRECS = { block: 'Block address', intersection: 'Intersection', approx: 'Near intersection', street: 'Street only', city: 'Town centre only', campus: 'Campus centre only' };
 const DOWS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 // Census tract layers. ramp: brown sequential, light -> dark (kept clear of the category hues).
@@ -59,9 +61,11 @@ const store = {
 const S = {
   mode: store.get('mode', 'dots'), from: '', to: '', hours: [0, 23], dows: new Set(),
   cats: new Set(CATS.map((c) => c.id)), types: new Set(), precs: new Set(Object.keys(PRECS)),
-  demo: store.get('demo', ''), op: store.get('op', 55), typeFind: '',
+  demo: store.get('demo', ''), op: store.get('op', 55), typeFind: '', agencies: null,
 };
 let calls = [], tracts = null, meta = {}, map, layers = {}, colors = {}, view = [];
+let AG = [], agById = {}; // agencies from data/index.json
+const loadedMonths = new Set();
 
 function readColors() {
   for (const c of CATS) colors[c.id] = css(c.v) || '#888';
@@ -69,24 +73,50 @@ function readColors() {
 }
 
 // ---------- data ----------
+const getJSON = (u, cache = 'default') => fetch(u, { cache }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 async function load() {
-  if (window.EMBED) return window.EMBED;
-  const get = (u) => fetch(u, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  const [c, t, m] = await Promise.all([get('data/calls.json'), get('data/tracts.geojson'), get('data/meta.json')]);
-  return { calls: c || [], tracts: t, meta: m || {} };
+  const [idx, t] = await Promise.all([getJSON('data/index.json', 'no-cache'), getJSON('data/tracts.geojson')]);
+  return { index: idx || { agencies: [] }, tracts: t };
+}
+
+// Each agency's calls are stored one file per month. Load only the months a date range needs.
+const monthKey = (d) => d.slice(0, 7);
+async function ensureMonths(from, to) {
+  const jobs = [];
+  for (const a of AG) {
+    for (const m of Object.keys(a.months || {})) {
+      if ((from && m < monthKey(from)) || (to && m > monthKey(to))) continue;
+      const k = a.id + '/' + m;
+      if (loadedMonths.has(k)) continue;
+      loadedMonths.add(k);
+      jobs.push(getJSON(`data/calls/${a.id}/${m}.json?u=${encodeURIComponent(a.updated || '')}`).then((rows) => addRows(a, rows || [])));
+    }
+  }
+  if (!jobs.length) return;
+  $('#loading').hidden = false;
+  await Promise.all(jobs);
+  $('#loading').hidden = true;
+  calls.sort((x, y) => y.t - x.t);
+}
+function addRows(a, rows) {
+  for (const [id, dt, loc, type, lat, lon, prec] of rows) {
+    const d = new Date(dt);
+    calls.push({ id, dt, loc, type, lat, lon, prec, ag: a.id, cat: catOf(type), t: +d, day: dt.slice(0, 10), hour: d.getHours(), dow: d.getDay(),
+      hay: `${id} ${loc} ${type} ${a.short}`.toLowerCase() });
+  }
 }
 
 function prep(d) {
-  calls = d.calls.map((c) => {
-    const dt = new Date(c.dt);
-    return { ...c, cat: catOf(c.type), t: +dt, day: c.dt.slice(0, 10), hour: dt.getHours(), dow: dt.getDay(), hay: `${c.id} ${c.loc} ${c.type}`.toLowerCase() };
-  });
+  AG = d.index.agencies.filter((a) => a.total > 0);
+  agById = Object.fromEntries(AG.map((a) => [a.id, a]));
+  S.agencies = new Set(store.get('agencies', AG.map((a) => a.id)).filter((id) => agById[id]));
+  if (!S.agencies.size) S.agencies = new Set(AG.map((a) => a.id));
+  meta = { updated: d.index.updated, last: AG.reduce((m, a) => (a.last && a.last > m ? a.last : m), '') };
   tracts = d.tracts;
   if (tracts) for (const f of tracts.features) {
     const p = f.properties, sqmi = areaSqMi(f.geometry);
     p.dens = sqmi > 0 && p.pop != null ? p.pop / sqmi : null;
   }
-  meta = d.meta || {};
 }
 
 function areaSqMi(g) {
@@ -107,6 +137,7 @@ function areaSqMi(g) {
 function filtered(ignore = '') {
   const q = S.q?.trim().toLowerCase();
   return calls.filter((c) =>
+    (ignore === 'agency' || S.agencies.has(c.ag)) &&
     (ignore === 'cat' || S.cats.has(c.cat.id)) &&
     (ignore === 'type' || !S.types.size || S.types.has(c.type)) &&
     (!S.from || c.day >= S.from) && (!S.to || c.day <= S.to) &&
@@ -122,7 +153,7 @@ const inHours = (h) => {
 
 // ---------- map ----------
 function initMap(d) {
-  map = L.map('map', { zoomControl: true, preferCanvas: true, fadeAnimation: false, minZoom: 10, maxZoom: 18 }).setView([36.19, -94.14], 12);
+  map = L.map('map', { zoomControl: true, preferCanvas: true, fadeAnimation: false, minZoom: 7, maxZoom: 18 }).setView([36.12, -94.15], 11);
   map.createPane('tracts'); map.getPane('tracts').style.zIndex = 350;
   map.createPane('roads'); map.getPane('roads').style.zIndex = 380; map.getPane('roads').style.pointerEvents = 'none';
   const dark = matchMedia('(prefers-color-scheme: dark)').matches && document.documentElement.dataset.theme !== 'light' || document.documentElement.dataset.theme === 'dark';
@@ -242,7 +273,8 @@ function addPlace(p, style) {
 function callLine(c) {
   return `<div class="t"><i style="background:${colors[c.cat.id]}"></i>${esc(c.type)}</div>
     <div><span class="k">Number</span> <b>${esc(c.id)}</b></div>
-    <div><span class="k">Date</span> ${esc(fmtDT(c.dt))}</div>`;
+    <div><span class="k">Date</span> ${esc(fmtDT(c.dt))}</div>
+    <div><span class="k">Agency</span> ${esc(agById[c.ag]?.short || c.ag)}</div>`;
 }
 function placeTip(p) {
   const c = p.calls[0];
@@ -254,7 +286,7 @@ function placePopup(p) {
   const c = p.calls[0];
   return `<div class="pop"><h3>${esc(c.loc)}</h3>
     <div>${p.calls.length} call${p.calls.length > 1 ? 's' : ''} with current filters${c.prec ? ` · located by ${esc((PRECS[c.prec] || c.prec).toLowerCase())}` : ''}</div>
-    <ul>${p.calls.map((x) => `<li><span>${esc(fmtDT(x.dt))}</span><span><b>${esc(x.type)}</b> · ${esc(x.id)}</span></li>`).join('')}</ul></div>`;
+    <ul>${p.calls.map((x) => `<li><span>${esc(fmtDT(x.dt))}</span><span><b>${esc(x.type)}</b> · ${esc(x.id)} · ${esc(agById[x.ag]?.short || '')}</span></li>`).join('')}</ul></div>`;
 }
 
 // ---------- demographics ----------
@@ -311,6 +343,13 @@ function renderSide() {
   $('#headline').innerHTML = view.length
     ? `<b>${fmtN(view.length)}</b> calls shown${view.length !== located ? ` (${fmtN(located)} mapped)` : ''}. ${Math.round((traffic / view.length) * 100)}% were traffic calls.`
     : 'No calls match these filters.';
+
+  // agencies (counts ignore the agency filter itself)
+  const forAg = filtered('agency');
+  $('#agencies').innerHTML = AG.map((a) => {
+    const n = forAg.filter((x) => x.ag === a.id).length;
+    return `<label class="cat"><input type="checkbox" data-ag="${a.id}" ${S.agencies.has(a.id) ? 'checked' : ''}><span>${esc(a.short)}<small class="muted"> ${esc(a.kind || '')}</small></span><span class="n">${fmtN(n)}<button class="zoom" data-zoom="${a.id}" title="Zoom to ${esc(a.short)}" aria-label="Zoom to ${esc(a.short)}">⌖</button></span></label>`;
+  }).join('');
 
   // categories (counts ignore the category filter itself)
   const forCats = filtered('cat');
@@ -405,19 +444,27 @@ function bind() {
     const b = e.target.closest('button'); if (!b) return;
     const days = +b.dataset.days;
     document.querySelectorAll('#presets button').forEach((x) => x.setAttribute('aria-pressed', x === b));
-    if (!days) { S.from = S.to = ''; }
-    else {
-      const last = new Date(Math.max(...calls.map((c) => c.t)));
-      const start = new Date(+last - days * 864e5);
-      S.from = localDay(start); S.to = '';
-    }
-    $('#from').value = S.from; $('#to').value = S.to;
-    render();
+    setPreset(days);
+    store.set('days', days);
+    refresh();
   });
   for (const id of ['from', 'to']) $('#' + id).addEventListener('change', (e) => {
     S[id] = e.target.value;
     document.querySelectorAll('#presets button').forEach((x) => x.setAttribute('aria-pressed', 'false'));
-    render();
+    refresh();
+  });
+  $('#agencies').addEventListener('change', (e) => {
+    const i = e.target.closest('[data-ag]'); if (!i) return;
+    toggle(S.agencies, i.dataset.ag); store.set('agencies', [...S.agencies]); render();
+  });
+  $('#agencies').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-zoom]'); if (!b) return;
+    e.preventDefault();
+    zoomTo(b.dataset.zoom);
+  });
+  $('#agAll').addEventListener('click', () => {
+    S.agencies = S.agencies.size === AG.length ? new Set() : new Set(AG.map((a) => a.id));
+    store.set('agencies', [...S.agencies]); render();
   });
 
   // hours: click a bar for one hour, drag across bars for a range, click the selected single hour again to reset
@@ -477,13 +524,30 @@ function bind() {
   new MutationObserver(repaint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 }
 const toggle = (set, v) => (set.has(v) ? set.delete(v) : set.add(v));
+function setPreset(days) {
+  document.querySelectorAll('#presets button').forEach((x) => x.setAttribute('aria-pressed', +x.dataset.days === days));
+  if (!days) { S.from = S.to = ''; }
+  else {
+    const last = meta.last ? new Date(meta.last) : new Date();
+    S.from = localDay(new Date(+last - days * 864e5)); S.to = '';
+  }
+  $('#from').value = S.from; $('#to').value = S.to;
+}
+async function refresh() { await ensureMonths(S.from, S.to); render(); }
+function zoomTo(id) {
+  const pts = calls.filter((c) => c.ag === id && c.lat != null).map((c) => [c.lat, c.lon]);
+  if (pts.length > 3) map.flyToBounds(L.latLngBounds(pts).pad(0.05), { maxZoom: 15, duration: 0.6 });
+  else if (agById[id]?.center) map.flyTo(agById[id].center.slice(0, 2), agById[id].center[2] || 12, { duration: 0.6 });
+}
 const localDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 function renderMeta() {
-  const days = [...new Set(calls.map((c) => c.day))].sort();
+  const total = AG.reduce((s, a) => s + (a.total || 0), 0);
+  const first = AG.reduce((m, a) => (a.first && (!m || a.first < m) ? a.first : m), '').slice(0, 10);
+  const last = (meta.last || '').slice(0, 10);
   const upd = meta.updated ? new Date(meta.updated).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : null;
-  $('#meta').textContent = `${fmtN(calls.length)} calls from ${days[0] || '–'} to ${days.at(-1) || '–'}.` + (upd ? ` Last updated ${upd}.` : '');
-  if (days.length) { $('#from').min = $('#to').min = days[0]; $('#from').max = $('#to').max = days.at(-1); }
+  $('#meta').textContent = `${fmtN(total)} calls from ${AG.length} agenc${AG.length === 1 ? "y" : "ies"}, ${first || '–'} to ${last || '–'}.` + (upd ? ` Last updated ${upd}.` : '');
+  if (first) { $('#from').min = $('#to').min = first; $('#from').max = $('#to').max = last; }
 }
 
 // ---------- tabs ----------
@@ -498,8 +562,8 @@ window.addEventListener('hashchange', route);
 
 function renderSources(agencies) {
   const fmtD = (dt) => (dt ? new Date(dt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '–');
-  $('#agencyTable').innerHTML = `<table class="atable stack"><thead><tr><th>Agency</th><th>Area</th><th class="num">Calls stored</th><th class="num">On the map</th><th>From</th><th>To</th></tr></thead><tbody>` +
-    agencies.map((a) => `<tr><td><b>${esc(a.name)}</b>${a.url ? `<a href="${esc(a.url)}" rel="noopener" target="_blank">Source</a>` : ''}${a.note ? `<div class="muted">${esc(a.note)}</div>` : ''}</td><td>${esc(a.region || '')}</td><td class="num">${fmtN(a.total || 0)}</td><td class="num">${fmtN(a.located || 0)}</td><td>${esc(fmtD(a.first))}</td><td>${esc(fmtD(a.last))}</td></tr>`).join('') +
+  $('#agencyTable').innerHTML = `<table class="atable stack"><thead><tr><th>Agency</th><th>Area</th><th class="num">Calls stored</th><th class="num">On the map</th><th>From</th><th>To</th><th>Last checked</th></tr></thead><tbody>` +
+    agencies.map((a) => `<tr><td><b>${esc(a.name)}</b><span class="muted">${esc(a.kind || '')}</span> ${a.url ? `<a href="${esc(a.url)}" rel="noopener" target="_blank">Source</a>` : ''}${a.note ? `<div class="muted">${esc(a.note)}</div>` : ''}</td><td>${esc(a.region || '')}</td><td class="num">${fmtN(a.total || 0)}</td><td class="num">${fmtN(a.located || 0)}</td><td>${esc(fmtD(a.first))}</td><td>${esc(fmtD(a.last))}</td><td>${a.updated ? esc(new Date(a.updated).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) : '–'}</td></tr>`).join('') +
     '</tbody></table>';
 }
 
@@ -517,12 +581,12 @@ function renderSources(agencies) {
     initMap(d);
     bind();
     renderMeta();
-    renderSources(d.agencies || [{ name: 'Springdale Police Department', region: 'Springdale, Washington and Benton counties', url: 'https://www.springdalear.gov/o/spd/page/dispatch-logs/', total: calls.length, located: calls.filter((c) => c.lat != null).length, first: calls.at(-1)?.dt, last: calls[0]?.dt }]);
+    renderSources(AG);
     route();
+    setPreset(store.get('days', 30));
+    await ensureMonths(S.from, S.to);
     render();
     renderDemo();
-    const pts = calls.filter((c) => c.lat != null && c.lat > 36.1 && c.lat < 36.3).map((c) => [c.lat, c.lon]);
-    if (pts.length > 5) map.fitBounds(pts, { padding: [30, 30], maxZoom: 14 });
   } catch (e) {
     console.error(e);
     $('#headline').textContent = 'Could not load the call data.';

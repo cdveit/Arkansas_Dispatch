@@ -1,95 +1,109 @@
 #!/usr/bin/env node
-// Pull the Springdale PD dispatch feed, merge new calls into data/calls.json,
-// and geocode any locations not seen before (cached in data/geocache.json).
+// Pull every agency's public log, merge new calls into data/calls/<agency>/<month>.json,
+// geocode locations not seen before (cached per agency), and rebuild data/index.json.
 //
-//   node scripts/ingest.mjs
+//   node scripts/ingest.mjs                       all sources, latest calls
+//   node scripts/ingest.mjs --only fayetteville   one or more sources (comma separated)
+//   node scripts/ingest.mjs --backfill            also pull history (archives, older pages)
+//   node scripts/ingest.mjs --no-geocode          skip geocoding
 //
-// The city's feed only holds roughly the last 24 hours, so this must run at
-// least daily (the workflow runs it every 3 hours to be safe).
+// Most logs only hold the last day or few days, so this runs every 3 hours.
 
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { geocode, loadRoads, UA } from './geocode.mjs';
+import { rm } from 'node:fs/promises';
+import { join } from 'node:path';
+import { DATA, readJSON, mergeCalls, monthsOf, loadMonth, loadCache, saveCache, applyGeocache, writeIndex } from './store.mjs';
+import { savePlaces, budget } from './sources/common.mjs';
+import springdale from './sources/springdale.mjs';
+import fayetteville from './sources/fayetteville.mjs';
+import washco from './sources/washco.mjs';
+import conway from './sources/conway.mjs';
+import faulkner from './sources/faulkner.mjs';
+import uapd from './sources/uapd.mjs';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const DATA = join(ROOT, 'data');
-const FEED = process.env.FEED_URL || 'https://ww2.springdalear.gov/kiosks/pd/dispatch_logs.txt';
+// Order matters: Faulkner County skips calls already stored for Conway.
+export const SOURCES = [springdale, fayetteville, washco, uapd, conway, faulkner];
 
-// Calls handed to a neighbouring agency carry that city as their Type.
-const CITIES = new Set(['FAYETTEVILLE', 'BENTONVILLE', 'ROGERS', 'LOWELL', 'JOHNSON', 'BETHEL HEIGHTS', 'CAVE SPRINGS', 'ELM SPRINGS', 'TONTITOWN', 'SILOAM SPRINGS']);
-const cityFor = (type) => {
-  const t = type.trim().toUpperCase();
-  return CITIES.has(t) ? t.replace(/\b\w+/g, (w) => w[0] + w.slice(1).toLowerCase()) : 'Springdale';
-};
+const args = process.argv.slice(2);
+const flag = (f) => args.includes(f);
+const opt = (f) => { const i = args.indexOf(f); return i >= 0 ? args[i + 1] : null; };
+const only = (opt('--only') || process.env.ONLY || '').split(',').map((s) => s.trim()).filter(Boolean);
+const backfill = flag('--backfill') || process.env.BACKFILL === 'true';
+const doGeocode = !flag('--no-geocode');
 
-// "12/11/2026 15:44" -> "2026-12-11T15:44" (local Springdale time, kept as written)
-const isoLocal = (s) => {
-  const m = String(s).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})/);
-  return m ? `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}T${m[4].padStart(2, '0')}:${m[5]}` : String(s).trim();
-};
+async function idsOf(agency) {
+  const ids = new Set();
+  for (const m of await monthsOf(agency)) for (const c of await loadMonth(agency, m)) ids.add(c.id);
+  return ids;
+}
 
-async function readJSON(file, fallback) {
-  try { return JSON.parse(await readFile(file, 'utf8')); } catch { return fallback; }
+// One-time move from the single-agency layout (data/calls.json + data/geocache.json).
+async function migrate() {
+  const old = await readJSON(join(DATA, 'calls.json'), null);
+  if (!old) return;
+  const r = await mergeCalls('springdale', old.map(({ id, dt, loc, type, lat, lon, prec }) => ({ id, dt, loc, type, lat, lon, prec })));
+  const cache = { ...(await readJSON(join(DATA, 'geocache.json'), {})), ...(await loadCache('springdale')) };
+  await saveCache('springdale', cache);
+  for (const f of ['calls.json', 'geocache.json', 'meta.json']) await rm(join(DATA, f), { force: true });
+  console.log(`Migrated ${old.length} Springdale calls (${r.added} new) to the monthly layout`);
+}
+
+async function geocodeSource(s) {
+  const cache = await loadCache(s.id);
+  const todo = new Map();
+  for (const m of await monthsOf(s.id)) {
+    for (const c of await loadMonth(s.id, m)) {
+      const k = s.keyOf(c);
+      if (k != null && !(k in cache) && !todo.has(k)) todo.set(k, { key: k, label: c.loc });
+    }
+  }
+  if (todo.size) {
+    console.log(`  geocoding ${todo.size} new locations`);
+    const got = await s.geocode([...todo.values()]);
+    let found = 0;
+    for (const [k, v] of Object.entries(got)) { cache[k] = v; if (v) found++; }
+    console.log(`  placed ${found}, not found ${Object.keys(got).length - found}, left for next run ${todo.size - Object.keys(got).length}`);
+    await saveCache(s.id, cache);
+  }
+  await applyGeocache(s.id, s.keyOf, cache);
 }
 
 async function main() {
-  await mkdir(DATA, { recursive: true });
-  const callsFile = join(DATA, 'calls.json');
-  const cacheFile = join(DATA, 'geocache.json');
-  const calls = await readJSON(callsFile, []);
-  const cache = await readJSON(cacheFile, {});
-
-  const r = await fetch(FEED, { headers: { 'User-Agent': UA } });
-  if (!r.ok) throw new Error(`Feed HTTP ${r.status}`);
-  const feed = JSON.parse(await r.text());
-  const rows = (feed.demo || []).map((x) => x.map((v) => String(v ?? '').trim()));
-  console.log(`Feed: ${rows.length} rows`);
-
-  const byId = new Map(calls.map((c) => [c.id, c]));
-  let added = 0, updated = 0;
-  for (const [id, date, loc, type] of rows) {
-    if (!id) continue;
-    const rec = { id, dt: isoLocal(date), loc, type };
-    const old = byId.get(id);
-    if (!old) { byId.set(id, rec); added++; }
-    else if (old.loc !== loc || old.type !== type || old.dt !== rec.dt) { Object.assign(old, rec); updated++; }
-  }
-
-  const all = [...byId.values()];
-  const keyOf = (c) => `${c.loc.toUpperCase()}|${cityFor(c.type)}`;
-  const todo = [...new Set(all.filter((c) => !(keyOf(c) in cache)).map(keyOf))];
-  console.log(`New calls: ${added}, changed: ${updated}, locations to geocode: ${todo.length}`);
-
-  if (todo.length) {
-    const roads = await loadRoads();
-    console.log(`Road index: ${roads.size} street names`);
-    for (const k of todo) {
-      const [loc, city] = k.split('|');
-      let g = null;
-      try { g = await geocode(loc, roads, city); } catch (e) { console.warn('geocode failed', loc, e.message); }
-      cache[k] = g ? [+g.lat.toFixed(5), +g.lon.toFixed(5), g.prec] : null;
-      console.log(`${g ? g.prec.padEnd(12) : 'NOT FOUND   '} ${loc}`);
+  await migrate();
+  const run = SOURCES.filter((s) => !only.length || only.includes(s.id));
+  const summary = [];
+  for (const s of run) {
+    console.log(`\n== ${s.name}${backfill && s.backfill ? ' (with history)' : ''}`);
+    const t0 = Date.now();
+    let added = 0, changed = 0, fetched = 0, error = null;
+    try {
+      const skip = new Set();
+      for (const a of s.after || []) for (const id of await idsOf(a)) skip.add(id);
+      const batches = backfill && s.backfill ? s.backfill() : null;
+      const take = async (calls) => {
+        calls = (await calls).filter((c) => c.dt && !skip.has(c.id));
+        fetched += calls.length;
+        const r = await mergeCalls(s.id, calls);
+        added += r.added; changed += r.changed;
+      };
+      if (batches) for await (const b of batches) await take(b);
+      if (!backfill || !s.backfill || s.id !== 'uapd') await take(s.fetchLatest());
+      s.touched = true;
+      console.log(`  fetched ${fetched}, new ${added}, changed ${changed}`);
+    } catch (e) {
+      error = e.message;
+      console.error(`  FAILED: ${e.message}`);
     }
+    if (doGeocode) {
+      try { await geocodeSource(s); } catch (e) { console.error(`  geocoding failed: ${e.message}`); }
+    }
+    summary.push({ source: s.id, fetched, added, changed, error, seconds: Math.round((Date.now() - t0) / 1000) });
   }
-
-  for (const c of all) {
-    const g = cache[keyOf(c)];
-    c.lat = g ? g[0] : null;
-    c.lon = g ? g[1] : null;
-    c.prec = g ? g[2] : null;
-  }
-  all.sort((a, b) => (a.id < b.id ? 1 : -1));
-
-  // One record per line keeps git diffs small.
-  await writeFile(callsFile, '[\n' + all.map((c) => JSON.stringify(c)).join(',\n') + '\n]\n');
-  await writeFile(cacheFile, '{\n' + Object.keys(cache).sort().map((k) => `${JSON.stringify(k)}: ${JSON.stringify(cache[k])}`).join(',\n') + '\n}\n');
-  const located = all.filter((c) => c.lat != null).length;
-  await writeFile(join(DATA, 'meta.json'), JSON.stringify({
-    updated: new Date().toISOString(), total: all.length, located,
-    first: all.at(-1)?.dt ?? null, last: all[0]?.dt ?? null, source: FEED,
-  }, null, 2) + '\n');
-  console.log(`Total calls: ${all.length} (${located} on the map)`);
+  await savePlaces();
+  await writeIndex(SOURCES);
+  console.log('\nSummary');
+  console.table(summary);
+  console.log(`Nominatim lookups left in budget: ${budget.nominatim}`);
+  if (summary.length && summary.every((r) => r.error)) process.exit(1);
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

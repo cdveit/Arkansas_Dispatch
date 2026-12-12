@@ -2,11 +2,28 @@ name: Update dispatch data
 
 on:
   schedule:
-    # Every 3 hours. The city's feed only holds ~24 hours, so this leaves room for missed runs.
+    # Every 3 hours. Most agency logs only hold the last day or few days.
     - cron: "17 */3 * * *"
     # Refresh Census demographics monthly (ACS releases come out each December).
     - cron: "40 6 1 * *"
   workflow_dispatch:
+    inputs:
+      only:
+        description: "Only these sources (comma separated: springdale,fayetteville,washco,uapd,conway,faulkner). Blank = all"
+        required: false
+        default: ""
+      backfill:
+        description: "Also pull history (archives and older pages)"
+        type: boolean
+        default: false
+      nominatim_budget:
+        description: "Max OpenStreetMap lookups this run (1 per second)"
+        required: false
+        default: "400"
+      demographics:
+        description: "Refresh Census demographics"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -18,25 +35,28 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: 22
       - name: Pull new dispatch calls
+        env:
+          ONLY: ${{ inputs.only }}
+          BACKFILL: ${{ inputs.backfill }}
+          NOMINATIM_BUDGET: ${{ inputs.nominatim_budget || '400' }}
         run: node scripts/ingest.mjs
       - name: Refresh demographics
-        if: github.event.schedule == '40 6 1 * *' || github.event_name == 'workflow_dispatch'
+        if: github.event.schedule == '40 6 1 * *' || inputs.demographics
         # A Census/Esri outage must not stop new calls from being saved; the old tracts file is kept.
         continue-on-error: true
         run: node scripts/demographics.mjs
       - name: Commit changes
         run: |
-          if git diff --quiet -- data; then echo "No changes"; exit 0; fi
+          git add -A data
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git config user.name "dispatch-map-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data
           git commit -m "Update dispatch data $(date -u +%Y-%m-%dT%H:%MZ)"
-          git pull --rebase origin main
-          git push
+          for i in 1 2 3; do git pull --rebase origin main && git push && break; sleep 10; done

@@ -1,0 +1,133 @@
+{
+ "updated": "2026-12-12T03:00:00.377Z",
+ "agencies": [
+  {
+   "id": "springdale",
+   "name": "Springdale Police Department",
+   "short": "Springdale PD",
+   "kind": "City police",
+   "region": "Springdale (Washington and Benton counties)",
+   "county": "Washington",
+   "url": "https://www.springdalear.gov/o/spd/page/dispatch-logs/",
+   "note": "The live log holds about 24 hours. Older days come from Wayback Machine copies, so history before Dec 2026 is patchy.",
+   "center": [
+    36.19,
+    -94.14,
+    12
+   ],
+   "months": {
+    "2026-12": 209
+   },
+   "total": 209,
+   "located": 209,
+   "first": "2026-12-10T16:06",
+   "last": "2026-12-11T15:44",
+   "updated": null
+  },
+  {
+   "id": "fayetteville",
+   "name": "Fayetteville Police and Fire",
+   "short": "Fayetteville PD/FD",
+   "kind": "City police and fire",
+   "region": "Fayetteville (Washington County)",
+   "county": "Washington",
+   "url": "https://maps.fayetteville-ar.gov/DispatchLogs/",
+   "note": "Includes fire and EMS calls (types starting with FD). The city publishes map coordinates, so no geocoding is needed for most calls.",
+   "center": [
+    36.07,
+    -94.16,
+    12
+   ],
+   "months": {},
+   "total": 0,
+   "located": 0,
+   "first": null,
+   "last": null,
+   "updated": null
+  },
+  {
+   "id": "washco",
+   "name": "Washington County Sheriff's Office",
+   "short": "Washington Co SO",
+   "kind": "County sheriff",
+   "region": "Washington County (rural areas and small towns)",
+   "county": "Washington",
+   "url": "https://www.washcosoar.gov/res/CallsForServiceList.aspx",
+   "note": "Rural locations are often county road numbers (WC 1073) or highway mile markers, so many dots are placed at the road or town rather than the exact spot.",
+   "center": [
+    36,
+    -94.2,
+    10
+   ],
+   "months": {},
+   "total": 0,
+   "located": 0,
+   "first": null,
+   "last": null,
+   "updated": null
+  },
+  {
+   "id": "uapd",
+   "name": "University of Arkansas Police",
+   "short": "UA Police",
+   "kind": "Campus police",
+   "region": "University of Arkansas, Fayetteville",
+   "county": "Washington",
+   "url": "https://uapd.uark.edu/reports-and-logs/daily-crime-log/index.php",
+   "note": "A crime log, not a dispatch log: it lists reported offenses. Locations are written as free text (a building, a parking lot, a street), so dots without a clear place sit at the campus centre.",
+   "center": [
+    36.068,
+    -94.175,
+    15
+   ],
+   "months": {},
+   "total": 0,
+   "located": 0,
+   "first": null,
+   "last": null,
+   "updated": null
+  },
+  {
+   "id": "conway",
+   "name": "Conway Police Department",
+   "short": "Conway PD",
+   "kind": "City police",
+   "region": "Conway (Faulkner County)",
+   "county": "Faulkner",
+   "url": "https://conwayarkansas.gov/calls-for-service/",
+   "note": "The page lists the current month only. Earlier months come from Wayback Machine copies where they exist.",
+   "center": [
+    35.09,
+    -92.44,
+    12
+   ],
+   "months": {},
+   "total": 0,
+   "located": 0,
+   "first": null,
+   "last": null,
+   "updated": null
+  },
+  {
+   "id": "faulkner",
+   "name": "Faulkner County Sheriff's Office",
+   "short": "Faulkner Co SO",
+   "kind": "County sheriff",
+   "region": "Faulkner County",
+   "county": "Faulkner",
+   "url": "https://www.fcso.ar.gov/calls-for-service",
+   "note": "Shares call numbers with Conway PD. Calls already on Conway's log are left out here so they are not counted twice.",
+   "center": [
+    35.15,
+    -92.35,
+    10
+   ],
+   "months": {},
+   "total": 0,
+   "located": 0,
+   "first": null,
+   "last": null,
+   "updated": null
+  }
+ ]
+}

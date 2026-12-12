@@ -31,6 +31,9 @@ export function parseLocation(raw) {
   if (!s) return null;
   const m = s.match(/^(\d+) BLOCK (.+)$/);
   if (m) return { kind: 'block', num: +m[1], street: stripUnit(m[2]) };
+  // Full house-number address (older Springdale logs): "1234 W SUNSET AVE"
+  const h = s.match(/^(\d+)\s+([A-Z].+)$/);
+  if (h && !s.includes('/')) return { kind: 'block', num: +h[1], street: stripUnit(h[2]) };
   const parts = s.split('/').map((p) => stripUnit(p.trim())).filter(Boolean);
   if (parts.length === 2) return { kind: 'x', a: parts[0], b: parts[1] };
   return { kind: 'street', street: stripUnit(s) };
