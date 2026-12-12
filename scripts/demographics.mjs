@@ -33,11 +33,22 @@ async function query(service, fields, withGeometry) {
     outFields: ['GEOID', 'NAME', ...fields].join(','), returnGeometry: String(withGeometry), outSR: '4326',
     maxAllowableOffset: '0.0002', geometryPrecision: '5', f: withGeometry ? 'geojson' : 'json', resultRecordCount: '2000',
   });
-  const r = await fetch(`${BASE}/${service}/FeatureServer/2/query?${q}`, { headers: { 'User-Agent': UA } });
-  if (!r.ok) throw new Error(`${service} HTTP ${r.status}`);
-  const j = await r.json();
-  if (j.error) throw new Error(`${service}: ${j.error.message}`);
-  return j;
+  // Esri's service sometimes times out (HTTP 504): retry a few times with backoff.
+  let err;
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    try {
+      const r = await fetch(`${BASE}/${service}/FeatureServer/2/query?${q}`, { headers: { 'User-Agent': UA } });
+      if (!r.ok) throw new Error(`${service} HTTP ${r.status}`);
+      const j = await r.json();
+      if (j.error) throw new Error(`${service}: ${j.error.message}`);
+      return j;
+    } catch (e) {
+      err = e;
+      console.warn(`Attempt ${attempt} failed: ${e.message}`);
+      await new Promise((res) => setTimeout(res, attempt * 15000));
+    }
+  }
+  throw err;
 }
 
 async function main() {
