@@ -24,6 +24,8 @@ export function extractPlace(text) {
   if (m) return `${m[1]} / ${m[2]}`;
   m = text.match(/\b(?:Parking\s+)?Lot\s+(\d+[A-Z]?)\b/i);
   if (m) return `Lot ${m[1]}`;
+  m = text.match(/\b((?:[A-Z][\w]*\s+){1,3})(?:fraternity|sorority)(?:\s+house)?/);
+  if (m) return `${m[1].trim()} house`;
   m = text.match(new RegExp(`\\b(${NAME}\\s+${PLACE})\\b`));
   if (m) return m[1].replace(/^(?:The|A|An)\s+/, '');
   m = text.match(new RegExp(`\\b(\\d{2,5}\\s+${NAME}\\s+${STREET})\\b`));
@@ -33,24 +35,55 @@ export function extractPlace(text) {
   return UNKNOWN;
 }
 
+// The page is hand-edited, so the markup varies: date lines come as "Wednesday, December 09, 2026 at 07:02",
+// "Saturday November 28, 2026, at 23:50", "Sunday, October 12, 2025 14:53", "Friday, April 24th, 2026 ar 14:12",
+// or with no time at all. Work line by line on the text instead of relying on the tags.
+const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+const DATE_LINE = /^(?:[A-Za-z]+\s*,?\s*)?([A-Za-z]+)\.?\s+(\d{1,2})(?:st|nd|rd|th)?\s*,?\s*(\d{4})\s*,?\s*(?:a[tr]\s+)?(?:(\d{1,2}):?(\d{2}))?/;
+const HEAD_LINE = /^(?:Case\s*(?:No\.?|#|Number)?\s*:?\s*)?(\d{5,7}[\w-]*)\s*[,:;-]\s*(.+)$/i;
+const pad = (n) => String(n).padStart(2, '0');
+
+function dateOf(line) {
+  if (line.length > 90) return null;
+  const m = line.match(DATE_LINE);
+  if (!m) return null;
+  const mo = MONTHS.indexOf(m[1].toLowerCase()) + 1;
+  if (!mo || +m[3] < 2010 || +m[3] > new Date().getFullYear() + 1) return null; // typos such as 2205
+  const h = m[4] != null && +m[4] < 24 ? +m[4] : 0, mi = m[5] != null && +m[5] < 60 ? m[5] : '00';
+  return `${m[3]}-${pad(mo)}-${pad(m[2])}T${pad(h)}:${mi}`;
+}
+
 export function parse(html) {
+  const lines = decodeHtml(String(html).replace(/\s+/g, ' ').replace(/<\/?(?:p|div|li|h\d|tr)(?:\s[^>]*)?>/gi, '\n'))
+    .split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
   const out = [];
   const seen = new Map();
-  const re = /<strong>\s*(?:[A-Za-z]+day,\s*)?([A-Za-z]+\s+\d{1,2},\s*\d{4})\s+at\s+(\d{1,2}:\d{2})\s*<\/strong>([\s\S]*?)<\/p>/gi;
-  for (const m of html.matchAll(re)) {
-    const dt = longDateTime(`${m[1]} ${m[2]}`);
-    if (!dt) continue;
-    const lines = decodeHtml(m[3]).split('\n').map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
-    const head = lines[0]?.match(/^(?:Case\s*(?:No\.?|#)?\s*)?([\w-]+)\s*,\s*(.+)$/i);
-    if (!head) continue;
-    const narrative = lines.slice(1).filter((l) => !/^Status:/i.test(l)).join(' ');
-    const type = head[2].trim();
-    let id = `UA-${head[1]}`;
+  let cur = null;
+  const finish = () => {
+    if (!cur?.head) { cur = null; return; }
+    const type = cur.head[2].trim();
+    const narrative = cur.text.join(' ');
+    let id = `UA-${cur.head[1]}`;
     const n = (seen.get(id) || 0) + 1;
     seen.set(id, n);
     if (n > 1) id += '-' + hash(type + narrative).slice(0, 4);
-    out.push({ id, dt, loc: extractPlace(narrative), type });
+    out.push({ id, dt: cur.dt, loc: extractPlace(narrative), type });
+    cur = null;
+  };
+  for (const line of lines) {
+    const dt = dateOf(line);
+    if (dt) { finish(); cur = { dt, head: null, text: [] }; continue; }
+    if (!cur) continue;
+    if (!cur.head) {
+      const h = line.match(HEAD_LINE);
+      if (h) cur.head = h;
+      else if (/no crime reported/i.test(line)) cur = null;
+      continue;
+    }
+    if (/^(?:Case\s*)?Status\b/i.test(line)) { finish(); continue; }
+    cur.text.push(line);
   }
+  finish();
   return out;
 }
 
