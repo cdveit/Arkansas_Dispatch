@@ -23,7 +23,7 @@ export async function fetchText(url, { tries = 3, timeout = 60000, ...opts } = {
 }
 
 export const decodeHtml = (s) => String(s ?? '')
-  .replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '')
+  .replace(/<br\b[^>]*>/gi, '\n').replace(/<[^>]+>/g, '')
   .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
   .replace(/&quot;/g, '"').replace(/&#39;|&#039;|&rsquo;|&lsquo;/g, "'").replace(/&ldquo;|&rdquo;/g, '"')
   .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n));
@@ -74,10 +74,15 @@ export async function waybackCaptures(url) {
   const rows = JSON.parse(await fetchText(u, { tries: 3, timeout: 90000 }));
   return rows.slice(1).map(([, ts, original]) => ({ ts, url: original }));
 }
-// The archive throttles quick repeat requests: pause between copies and retry slowly.
+// The archive rate-limits cloud machines (HTTP 429): pause between copies and back off hard when refused.
 export async function waybackRaw(ts, url) {
-  await sleep(4000);
-  return fetchText(`https://web.archive.org/web/${ts}id_/${url}`, { tries: 4, timeout: 90000 });
+  let err;
+  for (let i = 0; i < 5; i++) {
+    await sleep(i ? 90000 * i : 15000);
+    try { return await fetchText(`https://web.archive.org/web/${ts}id_/${url}`, { tries: 1, timeout: 90000 }); }
+    catch (e) { err = e; if (!/429|fetch failed|aborted|timeout/i.test(e.message)) break; }
+  }
+  throw err;
 }
 // Log what an archived copy looked like when nothing could be read from it.
 export function noteEmpty(ts, text) {
