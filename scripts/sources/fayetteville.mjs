@@ -1,7 +1,7 @@
 // Fayetteville Police and Fire dispatch log: JSON with coordinates, any date range.
 // History reaches back to late December 2024.
 import { fetchText, hash } from './common.mjs';
-import { geocodeAddresses } from './common.mjs';
+import { geocodeAddresses, NWA } from './common.mjs';
 
 const API = 'https://maps.fayetteville-ar.gov/DispatchLogs/json/getIncidents.cshtml';
 const BOX = { s: 35.95, w: -94.35, n: 36.20, e: -94.00 };
@@ -59,7 +59,8 @@ export default {
   async geocode(entries) {
     return geocodeAddresses(entries.map(({ key }) => {
       const [loc, city] = key.split('|');
-      return { key, street: loc.replace(/^(\d+) BLOCK /, '$1 '), city };
-    }), BOX);
+      const x = loc.split(/\s*\/\s*/);
+      return { key, street: x.length === 2 ? `${x[0]} & ${x[1]}` : loc.replace(/^(\d+) BLOCK /, '$1 '), city };
+    }), BOX, { roads: NWA, center: [36.07, -94.16] });
   },
 };

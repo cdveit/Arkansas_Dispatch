@@ -11,7 +11,7 @@
 
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import { DATA, readJSON, mergeCalls, monthsOf, loadMonth, loadCache, saveCache, applyGeocache, writeIndex } from './store.mjs';
+import { DATA, readJSON, mergeCalls, monthsOf, loadMonth, loadCache, saveCache, applyGeocache, writeIndex, removeIds } from './store.mjs';
 import { savePlaces, budget } from './sources/common.mjs';
 import springdale from './sources/springdale.mjs';
 import fayetteville from './sources/fayetteville.mjs';
@@ -20,8 +20,8 @@ import conway from './sources/conway.mjs';
 import faulkner from './sources/faulkner.mjs';
 import uapd from './sources/uapd.mjs';
 
-// Order matters: Faulkner County skips calls already stored for Conway.
-export const SOURCES = [springdale, fayetteville, washco, uapd, conway, faulkner];
+// Order matters: Conway skips (and removes) calls already stored for the Faulkner County Sheriff.
+export const SOURCES = [springdale, fayetteville, washco, uapd, faulkner, conway];
 
 const args = process.argv.slice(2);
 const flag = (f) => args.includes(f);
@@ -78,6 +78,7 @@ async function main() {
     try {
       const skip = new Set();
       for (const a of s.after || []) for (const id of await idsOf(a)) skip.add(id);
+      if (skip.size) { const n = await removeIds(s.id, skip); if (n) console.log(`  removed ${n} calls already listed under ${s.after.join(', ')}`); }
       const batches = backfill && s.backfill ? s.backfill() : null;
       const take = async (calls) => {
         calls = (await calls).filter((c) => c.dt && !skip.has(c.id));

@@ -1,5 +1,5 @@
 // Conway Police Department calls for service: month to date, all rows in the page HTML.
-import { fetchText, clean, longDateTime, waybackCaptures, waybackRaw, geocodeAddresses } from './common.mjs';
+import { fetchText, clean, longDateTime, waybackCaptures, waybackRaw, geocodeAddresses, FAULKNER } from './common.mjs';
 
 const PAGE = 'https://conwayarkansas.gov/calls-for-service/';
 export const CONWAY_BOX = { s: 35.0, w: -92.55, n: 35.2, e: -92.30 };
@@ -30,7 +30,8 @@ export default {
   id: 'conway', name: 'Conway Police Department', short: 'Conway PD', kind: 'City police',
   region: 'Conway (Faulkner County)', county: 'Faulkner', center: [35.09, -92.44, 12],
   url: PAGE,
-  note: 'The page lists the current month only. Earlier months come from Wayback Machine copies where they exist.',
+  note: "The page lists the current month only; earlier months come from Wayback Machine copies where they exist. The city's log also carries Faulkner County Sheriff calls (same dispatch center and call numbers); those are shown under the sheriff instead.",
+  after: ['faulkner'],
 
   async fetchLatest() { return parse(await fetchText(PAGE, { timeout: 120000 })); },
 
@@ -46,6 +47,6 @@ export default {
   keyOf: (c) => (c.loc && c.loc !== 'Unknown location' ? c.loc.toUpperCase().replace(/\s+/g, ' ').trim() : null),
 
   async geocode(entries) {
-    return geocodeAddresses(entries.map(({ key }) => ({ key, street: addrOf(key), city: 'Conway' })), CONWAY_BOX);
+    return geocodeAddresses(entries.map(({ key }) => ({ key, street: addrOf(key), city: 'Conway' })), FAULKNER, { roads: FAULKNER, center: [35.09, -92.44] });
   },
 };

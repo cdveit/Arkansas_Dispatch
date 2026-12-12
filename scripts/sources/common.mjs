@@ -1,8 +1,12 @@
 // Helpers shared by the source modules.
-import { UA, censusBatch, nominatimIn, inside } from '../geocode.mjs';
+import { UA, censusBatch, nominatimIn, inside, loadRoads, intersect, streetMidpoint, stripUnit } from '../geocode.mjs';
 import { readJSON, DATA } from '../store.mjs';
 import { writeFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
+
+// Street-geometry boxes, shared so each is downloaded once per run.
+export const NWA = { s: 35.70, w: -94.56, n: 36.50, e: -93.80 };      // Washington and Benton counties
+export const FAULKNER = { s: 34.95, w: -92.70, n: 35.45, e: -92.10 }; // Faulkner County
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -94,41 +98,57 @@ export async function cityCentroid(city, box) {
 // Budget for slow one-per-second Nominatim lookups in a single run, shared across sources.
 export const budget = { nominatim: +(process.env.NOMINATIM_BUDGET || 400) };
 
-// Geocode full street addresses.
-// entries: [{ key, street, city, alt? }]  box: {s,w,n,e}
+// Geocode street addresses and intersections.
+// entries: [{ key, street, city, alt? }]  street is "123 MAIN ST" or "A ST & B AVE"
+// box: {s,w,n,e}; roads: box for OpenStreetMap street geometry; center: [lat, lon] to prefer when names repeat
 // Returns { key: [lat, lon, prec] | null } for every entry it could decide on.
-// Entries left out (Nominatim budget used up) are retried on the next run.
-export async function geocodeAddresses(entries, box, { cityFallback = true } = {}) {
+export async function geocodeAddresses(entries, box, { cityFallback = true, roads: roadBox = null, center = null } = {}) {
   const out = {};
   if (!entries.length) return out;
   const ok = (g) => g && inside(box, g.lat, g.lon);
-  // 1. Census batch with the address as written
-  let left = entries;
-  const first = await censusBatch(left.map((e, i) => ({ id: String(i), street: e.street, city: e.city })));
-  left = left.filter((e, i) => {
-    const g = first.get(String(i));
-    if (ok(g)) { out[e.key] = [+g.lat.toFixed(5), +g.lon.toFixed(5), 'block']; return false; }
-    return true;
-  });
-  // 2. Census batch with an alternate spelling, when the source gave one
-  const withAlt = left.filter((e) => e.alt);
+  const put = (k, g, prec) => { out[k] = [+g.lat.toFixed(5), +g.lon.toFixed(5), prec || g.prec]; };
+  const ctr = center || [(box.s + box.n) / 2, (box.w + box.e) / 2];
+  let roads = null;
+  const getRoads = async () => {
+    if (!roadBox) return null;
+    if (roads === null) { try { roads = await loadRoads(roadBox); } catch (e) { console.warn('  street data unavailable:', e.message); roads = false; } }
+    return roads || null;
+  };
+  const isX = (e) => / & /.test(e.street);
+  // 1. Intersections, from street geometry
+  let left = [];
+  for (const e of entries) {
+    if (!isX(e)) { left.push(e); continue; }
+    const idx = await getRoads();
+    const [a, b] = e.street.split(' & ').map((x) => stripUnit(x.trim()));
+    const g = idx && intersect(idx, a, b, ctr);
+    if (ok(g)) put(e.key, g); else left.push(e);
+  }
+  // 2. Census batch with the address as written, then with an alternate spelling
+  const addr = left.filter((e) => !isX(e) && /^\d/.test(e.street));
+  const first = await censusBatch(addr.map((e, i) => ({ id: String(i), street: e.street, city: e.city })));
+  addr.forEach((e, i) => { const g = first.get(String(i)); if (ok(g)) put(e.key, g, 'block'); });
+  const withAlt = addr.filter((e) => e.alt && !(e.key in out));
   if (withAlt.length) {
     const second = await censusBatch(withAlt.map((e, i) => ({ id: String(i), street: e.alt, city: e.city })));
-    const hit = new Set();
-    withAlt.forEach((e, i) => {
-      const g = second.get(String(i));
-      if (ok(g)) { out[e.key] = [+g.lat.toFixed(5), +g.lon.toFixed(5), 'block']; hit.add(e.key); }
-    });
-    left = left.filter((e) => !hit.has(e.key));
+    withAlt.forEach((e, i) => { const g = second.get(String(i)); if (ok(g)) put(e.key, g, 'block'); });
   }
-  console.log(`  Census matched ${entries.length - left.length} of ${entries.length}`);
-  // 3. OpenStreetMap, then the city centre
+  left = left.filter((e) => !(e.key in out));
+  console.log(`  matched ${entries.length - left.length} of ${entries.length} by intersection or Census address`);
+  // 3. OpenStreetMap search while the budget lasts, then the street itself, then the town centre
   for (const e of left) {
-    if (budget.nominatim <= 0) break;
-    budget.nominatim--;
-    let g = null;
-    try { g = await nominatimIn(`${e.alt || e.street}${e.city ? ', ' + e.city : ''}, Arkansas`, box); } catch { continue; }
-    if (ok(g) && g.prec !== 'city') { out[e.key] = [+g.lat.toFixed(5), +g.lon.toFixed(5), g.prec]; continue; }
+    if (budget.nominatim > 0) {
+      budget.nominatim--;
+      let g = null;
+      try { g = await nominatimIn(`${(e.alt || e.street).replace(' & ', ' and ')}${e.city ? ', ' + e.city : ''}, Arkansas`, box); } catch { /* fall through */ }
+      if (ok(g) && g.prec !== 'city') { put(e.key, g); continue; }
+    }
+    const idx = await getRoads();
+    if (idx) {
+      const name = isX(e) ? e.street.split(' & ')[0] : e.street.replace(/^\d+\s+/, '');
+      const g = streetMidpoint(idx, stripUnit(name), ctr) || (e.alt && streetMidpoint(idx, stripUnit(e.alt.replace(/^\d+\s+/, '')), ctr));
+      if (ok(g)) { put(e.key, g, 'street'); continue; }
+    }
     out[e.key] = cityFallback && e.city ? await cityCentroid(e.city, box) : null;
   }
   return out;

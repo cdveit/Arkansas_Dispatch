@@ -4,7 +4,7 @@
 // and many fall back to the campus centre.
 import { fetchText, clean, decodeHtml, longDateTime, hash } from './common.mjs';
 import { loadRoads, intersect, streetMidpoint, nominatimIn, inside } from '../geocode.mjs';
-import { budget } from './common.mjs';
+import { budget, NWA } from './common.mjs';
 
 const BASE = 'https://uapd.uark.edu/reports-and-logs/daily-crime-log/';
 const CAMPUS = { s: 36.050, w: -94.195, n: 36.085, e: -94.160 };
@@ -58,9 +58,9 @@ let roads;
 async function place(label) {
   if (label === UNKNOWN) return CENTRE;
   if (label.includes(' / ')) {
-    roads ??= await loadRoads();
+    roads ??= await loadRoads(NWA).catch(() => null);
     const [a, b] = label.split(' / ');
-    const g = intersect(roads, a, b);
+    const g = roads && intersect(roads, a, b, CENTRE);
     if (g && inside(NEAR, g.lat, g.lon)) return [+g.lat.toFixed(5), +g.lon.toFixed(5), g.prec];
     label = a;
   }
@@ -73,8 +73,8 @@ async function place(label) {
     } catch { return undefined; }
   } else return undefined; // try again next run
   if (new RegExp(`${STREET}$`).test(label)) {
-    roads ??= await loadRoads();
-    const g = streetMidpoint(roads, label.replace(/^\d+\s+/, ''));
+    roads ??= await loadRoads(NWA).catch(() => null);
+    const g = roads && streetMidpoint(roads, label.replace(/^\d+\s+/, ''), CENTRE);
     if (g && inside(NEAR, g.lat, g.lon)) return [+g.lat.toFixed(5), +g.lon.toFixed(5), 'street'];
   }
   return CENTRE;

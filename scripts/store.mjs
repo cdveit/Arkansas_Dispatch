@@ -111,3 +111,14 @@ export async function writeIndex(sources) {
   }
   await writeFile(join(DATA, 'index.json'), JSON.stringify({ updated: new Date().toISOString(), agencies }, null, 1) + '\n');
 }
+
+// Remove calls with these ids from an agency's stored months. Returns how many were removed.
+export async function removeIds(agency, ids) {
+  let removed = 0;
+  for (const m of await monthsOf(agency)) {
+    const calls = await loadMonth(agency, m);
+    const keep = calls.filter((c) => !ids.has(c.id));
+    if (keep.length !== calls.length) { removed += calls.length - keep.length; await saveMonth(agency, m, keep); }
+  }
+  return removed;
+}

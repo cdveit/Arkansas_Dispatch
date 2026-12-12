@@ -29,11 +29,28 @@ const SOURCES = {
   ACS_Poverty_by_Age_Boundaries: { pov: 'B17020_calc_pctPovE' },
 };
 
+// The service returns at most a few dozen tracts with geometry per request: page through them.
 async function query(service, fields, withGeometry) {
+  const out = { features: [] };
+  const seen = new Set();
+  const idOf = (f) => (f.properties || f.attributes).GEOID;
+  for (let offset = 0, page = 0; page < 30; page++) {
+    const j = await queryPage(service, fields, withGeometry, offset);
+    const got = (j.features || []).filter((f) => !seen.has(idOf(f)));
+    if (!got.length) break;
+    for (const f of got) seen.add(idOf(f));
+    out.features.push(...got);
+    offset += got.length;
+  }
+  return out;
+}
+
+async function queryPage(service, fields, withGeometry, offset) {
   const q = new URLSearchParams({
+    resultOffset: String(offset), orderByFields: 'GEOID',
     where: WHERE,
     outFields: ['GEOID', 'NAME', ...fields].join(','), returnGeometry: String(withGeometry), outSR: '4326',
-    maxAllowableOffset: '0.0002', geometryPrecision: '5', f: withGeometry ? 'geojson' : 'json', resultRecordCount: '2000',
+    maxAllowableOffset: '0.0002', geometryPrecision: '5', f: withGeometry ? 'geojson' : 'json', 
   });
   // Esri's service sometimes times out (HTTP 504): retry a few times with backoff.
   let err;

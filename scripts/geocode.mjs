@@ -81,12 +81,23 @@ const keyVariants = (name) => keyTiers(name)[2];
 
 // ---------- OpenStreetMap street index (for intersections) ----------
 
-export async function loadRoads(fetchImpl = fetch) {
-  const { s, w, n, e } = BBOX;
-  const q = `[out:json][timeout:120];way["highway"]["highway"!~"footway|cycleway|path|steps|service|track|pedestrian|bridleway|construction|proposed"](${s},${w},${n},${e});out tags geom;`;
-  const endpoints = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+// Street geometry from OpenStreetMap for a box {s,w,n,e}. One download per box per run.
+const roadCache = new Map();
+export function loadRoads(box = BBOX, fetchImpl = fetch) {
+  const k = [box.s, box.w, box.n, box.e].join(',');
+  if (!roadCache.has(k)) {
+    const p = fetchRoads(box, fetchImpl);
+    p.catch(() => roadCache.delete(k)); // a failed download is tried again next time
+    roadCache.set(k, p);
+  }
+  return roadCache.get(k);
+}
+async function fetchRoads(box, fetchImpl) {
+  const { s, w, n, e } = box;
+  const q = `[out:json][timeout:180];way["highway"]["highway"!~"footway|cycleway|path|steps|service|track|pedestrian|bridleway|construction|proposed"](${s},${w},${n},${e});out tags geom;`;
+  const endpoints = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass-api.de/api/interpreter'];
   let lastErr;
-  for (const url of endpoints) {
+  for (const [i, url] of endpoints.entries()) {
     try {
       const r = await fetchImpl(url, {
         method: 'POST',
@@ -94,9 +105,10 @@ export async function loadRoads(fetchImpl = fetch) {
         body: 'data=' + encodeURIComponent(q),
       });
       if (!r.ok) throw new Error('Overpass HTTP ' + r.status);
-      const j = await r.json();
-      return buildRoadIndex(j.elements || []);
-    } catch (err) { lastErr = err; }
+      const text = await r.text();
+      if (!text.startsWith('{')) throw new Error('Overpass returned an error page: ' + text.slice(0, 200).replace(/\s+/g, ' '));
+      return buildRoadIndex(JSON.parse(text).elements || []);
+    } catch (err) { lastErr = err; await sleep((i + 1) * 20000); }
   }
   throw lastErr;
 }
@@ -139,12 +151,12 @@ function segX(p1, p2, p3, p4) {
   return [p1[0] + ua * (p2[0] - p1[0]), p1[1] + ua * (p2[1] - p1[1])];
 }
 
-export function intersect(index, a, b) {
+export function intersect(index, a, b, center = CENTER) {
   let approx = null;
   for (const tier of [0, 1, 2]) {
     const A = lookupStreet(index, a, tier), B = lookupStreet(index, b, tier);
     if (!A || !B) continue;
-    const g = intersectWays(A, B);
+    const g = intersectWays(A, B, center);
     if (g && g.prec === 'intersection') return g;
     if (g && (!approx || g.d < approx.d)) approx = g;
   }
@@ -154,7 +166,7 @@ export function intersect(index, a, b) {
   return null;
 }
 
-function intersectWays(A, B) {
+function intersectWays(A, B, CENTER) {
   const hits = [];
   for (const la of A) for (const lb of B) {
     for (let i = 0; i < la.length - 1; i++) for (let j = 0; j < lb.length - 1; j++) {
@@ -182,7 +194,8 @@ function intersectWays(A, B) {
 const avg = (arr, i) => arr.reduce((s, p) => s + p[i], 0) / arr.length;
 
 // Rough fallback: middle vertex of the named street's longest way.
-export function streetMidpoint(index, name) {
+export function streetMidpoint(index, name, CENTER_ = CENTER) {
+  const CENTER = CENTER_;
   const L = lookupStreet(index, name);
   if (!L) return null;
   // Prefer the stretch of that street nearest Springdale, then pick its middle vertex.

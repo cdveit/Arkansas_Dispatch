@@ -1,6 +1,6 @@
 // Washington County Sheriff's Office calls for service (about the last 3 days).
 // History: copies of the page saved by the Wayback Machine (Nov 2024 onward, patchy).
-import { fetchText, clean, usDateTime, waybackCaptures, waybackRaw, geocodeAddresses } from './common.mjs';
+import { fetchText, clean, usDateTime, waybackCaptures, waybackRaw, geocodeAddresses, NWA } from './common.mjs';
 
 const PAGE = 'https://www.washcosoar.gov/res/CallsForServiceList.aspx';
 const BOX = { s: 35.70, w: -94.56, n: 36.30, e: -93.80 };
@@ -16,7 +16,7 @@ export function parse(html) {
     if (cells.length < 6) continue;
     const dt = usDateTime(cells[0]);
     if (!dt || !cells[1]) continue;
-    out.push({ id: 'WCSO-' + cells[1], dt, loc: cells[4] || 'Unknown location', type: cells[3], city: cells[5] });
+    out.push({ id: 'WCSO-' + cells[1], dt, loc: (cells[4] || 'Unknown location') + (cells[5] ? ', ' + cells[5] : ''), type: cells[3] });
   }
   return out;
 }
@@ -54,12 +54,13 @@ export default {
     }
   },
 
-  keyOf: (c) => (c.loc && c.loc !== 'Unknown location' ? `${c.loc.toUpperCase().replace(/\s+/g, ' ').trim()}|${(c.city || '').toUpperCase()}` : null),
+  keyOf: (c) => (c.loc && !/^Unknown location|OUT OF COUNTY/i.test(c.loc) ? c.loc.toUpperCase().replace(/\s+/g, ' ').trim() : null),
 
   async geocode(entries) {
     return geocodeAddresses(entries.map(({ key }) => {
-      const [loc, city] = key.split('|');
+      const i = key.lastIndexOf(', ');
+      const [loc, city] = i > 0 ? [key.slice(0, i), key.slice(i + 2)] : [key, ''];
       return { key, ...addr(loc), city: city ? title(city) : '' };
-    }), BOX);
+    }), BOX, { roads: NWA, center: [36.06, -94.16] });
   },
 };
