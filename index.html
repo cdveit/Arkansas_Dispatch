@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Arkansas dispatch map</title>
-<meta name="claude:search" content="An interactive map of Arkansas police and sheriff dispatch calls (Springdale, Fayetteville, Washington County, University of Arkansas, Conway and Faulkner County), refreshed from each agency's public log. Hover a dot for the call number, date and type; search, filter by type, date and hour, switch to a heatmap, and lay Census demographics such as race, income and poverty over the city. Similar to crime maps and community data maps.">
+<meta name="claude:search" content="An interactive map of Arkansas police and sheriff dispatch calls (Springdale, Fayetteville, Washington County, University of Arkansas, Conway, Faulkner County, Jacksonville, Arkadelphia and Clark County), refreshed from each agency's public log. Hover a dot for the call number, date and type; search, filter by type, date and hour, switch to a heatmap, and lay Census demographics such as race, income and poverty over the city. Similar to crime maps and community data maps.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="style.css?v=1797050000">
+<link rel="stylesheet" href="style.css?v=1797560000">
 </head>
 <body>
 <nav class="topbar" aria-label="Sections">
@@ -133,7 +133,7 @@
     <h3>History starts when collection starts</h3>
     <p>Most public logs only show the last day to the last month. History before collection started comes from older pages the agency still publishes (Fayetteville back to late December 2024, the University of Arkansas back to 2016) and from copies saved by the Internet Archive's Wayback Machine, which are patchy. Some calls are withheld by agencies, which shows up as gaps in call numbers.</p>
     <h3>Not every log is the same kind of record</h3>
-    <p>Fayetteville's log mixes in fire and EMS calls (grouped under "Fire, EMS, admin &amp; other"). The University of Arkansas log is a crime log of reported offenses, not dispatches. Faulkner County and Conway share call numbers, so calls already on Conway's own log are not repeated under the sheriff.</p>
+    <p>Fayetteville's log mixes in fire and EMS calls (grouped under "Fire, EMS, admin &amp; other"). The University of Arkansas log is a crime log of reported offenses, not dispatches. Faulkner County and Conway share call numbers, so calls already on Conway's own log are not repeated under the sheriff. Arkadelphia and Clark County come from a local newspaper's weekly summary of police reports, not an official log: only the date, a general offense label and the place are kept, and items without a time are shown at noon. Jacksonville posts its calls as PDFs twice a month, so they appear up to two weeks late.</p>
     <h3>Neighborhood demographics</h3>
     <p>The shaded layers are US Census Bureau American Community Survey 5-year estimates by census tract, taken from Esri's public Living Atlas layers. They are survey estimates with margins of error, and tracts are large, so use them for context rather than to explain individual calls.</p>
     <h3>Code</h3>
@@ -142,6 +142,6 @@
 </section>
 <script src="vendor/leaflet.js"></script>
 <script src="vendor/leaflet-heat.js"></script>
-<script src="app.js?v=1797050000"></script>
+<script src="app.js?v=1797560000"></script>
 </body>
 </html>

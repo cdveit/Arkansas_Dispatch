@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: "Only these sources (comma separated: springdale,fayetteville,washco,uapd,conway,faulkner). Blank = all"
+        description: "Only these sources (comma separated: springdale,fayetteville,washco,uapd,faulkner,conway,jacksonville,arkadelphia). Blank = all"
         required: false
         default: ""
       backfill:
@@ -41,6 +41,8 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+      - name: Install PDF reader
+        run: npm ci --no-audit --no-fund
       - name: Pull new dispatch calls
         env:
           ONLY: ${{ inputs.only }}

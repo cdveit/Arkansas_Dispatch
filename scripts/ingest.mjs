@@ -19,9 +19,11 @@ import washco from './sources/washco.mjs';
 import conway from './sources/conway.mjs';
 import faulkner from './sources/faulkner.mjs';
 import uapd from './sources/uapd.mjs';
+import jacksonville from './sources/jacksonville.mjs';
+import arkadelphia from './sources/arkadelphia.mjs';
 
 // Order matters: Conway skips (and removes) calls already stored for the Faulkner County Sheriff.
-export const SOURCES = [springdale, fayetteville, washco, uapd, faulkner, conway];
+export const SOURCES = [springdale, fayetteville, washco, uapd, faulkner, conway, jacksonville, arkadelphia];
 
 const args = process.argv.slice(2);
 const flag = (f) => args.includes(f);

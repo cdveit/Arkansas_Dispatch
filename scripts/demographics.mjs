@@ -13,8 +13,8 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const BASE = 'https://services.arcgis.com/P3ePLMYs2RVChkJx/arcgis/rest/services';
-// Counties with agencies on the map: Washington (143), Benton (007), Faulkner (045)
-const COUNTIES = (process.env.COUNTIES || '05143,05007,05045').split(',');
+// Counties with agencies on the map: Washington (143), Benton (007), Faulkner (045), Pulaski (119), Clark (019)
+const COUNTIES = (process.env.COUNTIES || '05143,05007,05045,05119,05019').split(',');
 const WHERE = COUNTIES.map((c) => `GEOID LIKE '${c}%'`).join(' OR ');
 const UA = 'dispatch-map-ingest/1.0 (open data project)';
 

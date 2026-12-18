@@ -1,4 +1,4 @@
-// Conway Police Department calls for service: month to date, all rows in the page HTML.
+// Conway Police Department calls for service: a rolling ~10 days, all rows in the page HTML.
 import { fetchText, clean, longDateTime, waybackCaptures, waybackRaw, noteEmpty, geocodeAddresses, FAULKNER } from './common.mjs';
 
 const PAGE = 'https://conwayarkansas.gov/calls-for-service/';
@@ -30,7 +30,7 @@ export default {
   id: 'conway', name: 'Conway Police Department', short: 'Conway PD', kind: 'City police',
   region: 'Conway (Faulkner County)', county: 'Faulkner', center: [35.09, -92.44, 12],
   url: PAGE,
-  note: "The page lists the current month only; earlier months come from Wayback Machine copies where they exist. The city's log also carries Faulkner County Sheriff calls (same dispatch center and call numbers); those are shown under the sheriff instead.",
+  note: "The page shows a rolling window of about the last 10 days, so it is collected every 3 hours. The city's log also carries Faulkner County Sheriff calls (same dispatch center and call numbers); those are shown under the sheriff instead.",
   after: ['faulkner'],
 
   async fetchLatest() { return parse(await fetchText(PAGE, { timeout: 120000 })); },
