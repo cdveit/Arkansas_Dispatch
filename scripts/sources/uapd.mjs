@@ -1,5 +1,5 @@
 // University of Arkansas Police daily crime log (Fayetteville campus).
-// The current page covers 2025 onward; one page per year reaches back to 2016.
+// The current page covers 2025 onward; one page per year reaches back to 2014.
 // Locations are free text inside a short narrative, so they are pulled out with patterns
 // and many fall back to the campus centre.
 import { fetchText, clean, decodeHtml, longDateTime, hash } from './common.mjs';
@@ -70,8 +70,8 @@ export function parse(html) {
     // Case numbers start with the two-digit year (190378 = 2019): fix typed years that disagree.
     let dt = cur.dt;
     const yy = cur.head[1].match(/^(\d{2})\d{4}$/);
-    if (yy && Math.abs(+dt.slice(2, 4) - +yy[1]) > 1 && +yy[1] >= 15 && 2000 + +yy[1] <= new Date().getFullYear()) dt = `20${yy[1]}${dt.slice(4)}`;
-    if (dt < '2015') { cur = null; return; } // still impossible: leave it out
+    if (yy && Math.abs(+dt.slice(2, 4) - +yy[1]) > 1 && +yy[1] >= 14 && 2000 + +yy[1] <= new Date().getFullYear()) dt = `20${yy[1]}${dt.slice(4)}`;
+    if (dt < '2014') { cur = null; return; } // still impossible: leave it out
     out.push({ id, dt, loc: extractPlace(narrative), type });
     cur = null;
   };
@@ -127,7 +127,7 @@ export default {
   async fetchLatest() { return parse(await fetchText(BASE + 'index.php', { timeout: 120000 })); },
 
   async *backfill() {
-    for (let y = 2016; y <= 2024; y++) {
+    for (let y = 2014; y <= 2024; y++) {
       try {
         const calls = parse(await fetchText(`${BASE}${y}.php`, { timeout: 120000 }));
         console.log(`  ${y}: ${calls.length} entries`);
