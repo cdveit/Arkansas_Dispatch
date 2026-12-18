@@ -1,0 +1,40 @@
+# Words passed to the speech model as context, so it spells local names right.
+# One phrase per line. Lines starting with # are ignored. Keep it short: the model only reads ~200 words.
+Benton County
+Bentonville
+Rogers
+Lowell
+Bella Vista
+Pea Ridge
+Gravette
+Centerton
+Cave Springs
+Siloam Springs
+Gentry
+Decatur
+Garfield
+Highfill
+Springdale
+Fayetteville
+Elm Springs
+I-49
+Highway 12
+Highway 62
+Highway 72
+Highway 102
+Highway 264
+Highway 412
+Walton Boulevard
+Pleasant Grove Road
+Dixieland Road
+Pinnacle Hills Parkway
+Pafford
+Mercy
+XNA
+10-4
+10-8
+10-23
+10-50
+copy
+en route
+on scene

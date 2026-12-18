@@ -1,0 +1,30 @@
+decimal,alpha_tag,description,tag,county,encryption
+2201,SP L-DISP,Arkansas State Police Troop L (Lowell): Dispatch,Law Dispatch,Benton,clear
+3071,Benton Sheriff A,Benton County Sheriff: Dispatch A,Law Dispatch,Benton,clear
+3072,Benton Sheriff B,Benton County Sheriff: Dispatch B,Law Dispatch,Benton,clear
+3067,Benton Sheriff C,Benton County Sheriff: Dispatch C,Law Dispatch,Benton,clear
+3041,Benton Police A,Benton County Small Cities Police A,Law Dispatch,Benton,clear
+3042,Benton Police B,Benton County Small Cities Police B,Law Dispatch,Benton,clear
+3086,Lowell Police,Lowell Police: Dispatch,Law Dispatch,Benton,clear
+3087,Lowell Police 2,Lowell Police (Ch. 2),Law Dispatch,Benton,clear
+3157,SiloamSpr Police,Siloam Springs Police 1,Law Dispatch,Benton,clear
+3158,SilSpr PD Traffc,Siloam Springs Police: Traffic Stops,Law Dispatch,Benton,clear
+3901,NWACC Police,Northwest Arkansas Community College Police (Bentonville),Law Dispatch,Benton,clear
+53881,XNA Law,XNA Airport Police Dispatch,Law Dispatch,Benton,clear
+2962,RPD 1 DISP,Rogers Police: Dispatch (Ch. 2),Law Dispatch,Benton,partial
+2952,RFD A DISP,Rogers Fire: Main (Ch. A),Fire Dispatch,Benton,clear
+3055,Benton Co Fire A,Benton County Fire: Dispatch A,Fire Dispatch,Benton,clear
+3057,Benton Co Fire 4,Benton County Fire: Ops 4 (West of I-49),Fire-Tac,Benton,clear
+3058,Benton Co Fire 5,Benton County Fire: Ops 5 (East of I-49),Fire-Tac,Benton,clear
+3064,Benton Co Fire11,XNA Emergency Ops,Multi-Dispatch,Benton,clear
+53619,Pafford EMS,Pafford EMS: Dispatch (Western Benton County),EMS Dispatch,Benton,clear
+52832,72-SPDL PD DisA,Springdale Police: Dispatch (Ch. A),Law Dispatch,Washington,clear
+52835,72-SPDL PD D,Springdale Police: Dispatch (Ch. D),Law Tac,Washington,clear
+52833,72-SPDL PD CH B,Springdale Police: Records/Animal Control (Ch. B),Law Tac,Washington,clear
+52847,72 SPDALE FD 1,Springdale Fire: Dispatch,Fire Dispatch,Washington,clear
+52665,72-FAY PD A,Fayetteville Police: Dispatch (Ch. A),Law Dispatch,Washington,clear
+52601,72-FAY FD A,Fayetteville Fire: Dispatch (Ch. A),Fire Dispatch,Washington,clear
+53652,72-Shrf Disp A,Washington County Sheriff: Dispatch A,Law Dispatch,Washington,clear
+53667,72-Law Cities A,Washington County Law: Cities Dispatch A (Countywide),Law Dispatch,Washington,clear
+53692,72-FireCom,Washington County FireCom: Dispatch (Countywide),Fire Dispatch,Washington,clear
+2980,72-WRMC ER,Washington Regional Medical Center ER (Fayetteville),Hospital,Washington,clear
