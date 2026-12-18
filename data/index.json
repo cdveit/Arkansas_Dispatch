@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-18T02:58:25.346Z",
+ "updated": "2026-12-18T03:09:01.364Z",
  "agencies": [
   {
    "id": "springdale",
@@ -308,12 +308,15 @@
     -92.11,
     12
    ],
-   "months": {},
-   "total": 0,
-   "located": 0,
-   "first": null,
-   "last": null,
-   "updated": null
+   "months": {
+    "2026-10": 3349,
+    "2026-11": 3040
+   },
+   "total": 6389,
+   "located": 4837,
+   "first": "2026-10-01T00:02",
+   "last": "2026-11-30T23:52",
+   "updated": "2026-12-18T03:09:01.348Z"
   },
   {
    "id": "arkadelphia",
