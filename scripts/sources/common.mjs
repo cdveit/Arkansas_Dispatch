@@ -17,7 +17,11 @@ export async function fetchText(url, { tries = 3, timeout = 60000, ...opts } = {
       const r = await fetch(url, { ...opts, headers: { 'User-Agent': UA, ...(opts.headers || {}) }, signal: AbortSignal.timeout(timeout) });
       if (!r.ok) throw new Error(`HTTP ${r.status} for ${url}`);
       return await r.text();
-    } catch (e) { err = e; if (i < tries) await sleep(i * 5000); }
+    } catch (e) {
+      err = e;
+      if (e.cause) err = new Error(`${e.message} (${e.cause.code || e.cause.message}) for ${url}`);
+      if (i < tries) await sleep(i * 5000);
+    }
   }
   throw err;
 }
